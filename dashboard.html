@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sold Price Tracker</title>
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>Sold Price Tracker</h1>
+    <span class="muted">eBay UK · sold listings</span>
+  </header>
+
+  <div class="layout">
+    <nav class="side">
+      <button class="btn primary wide" id="new">+ Track a new item</button>
+      <ul id="trackers" class="trackers"></ul>
+    </nav>
+
+    <main id="main"></main>
+  </div>
+
+  <dialog id="editor">
+    <form method="dialog" id="form">
+      <h2 id="ed-title">Track an item</h2>
+
+      <label>Name <span class="muted">(only for you)</span>
+        <input name="name" required placeholder="Nintendo Switch HAC-001 (original)"></label>
+
+      <label>eBay search words
+        <input name="query" required placeholder="nintendo switch hac-001">
+        <small>What to type into eBay’s search. Keep it broad: the rules below do the strict filtering.</small></label>
+
+      <label>Exact model codes <span class="muted">(comma-separated)</span>
+        <input name="exactCodes" placeholder="HAC-001">
+        <small>The title must contain each code on its own. “HAC-001” matches “HAC 001” and “hac001”, but <b>not</b> “HAC-001(-01)”, “HAC-001-01” or “HAC-001A”.</small></label>
+
+      <label>Title must also contain <span class="muted">(comma-separated)</span>
+        <input name="requireAll" placeholder="switch, console"></label>
+
+      <label>Exclude titles containing <span class="muted">(comma-separated words or phrases)</span>
+        <textarea name="exclude" rows="3"></textarea>
+        <small>Whole words only: “case” will not exclude “showcase”.</small></label>
+
+      <fieldset>
+        <legend>Conditions to include</legend>
+        <label class="inline"><input type="checkbox" name="cond" value="new"> New</label>
+        <label class="inline"><input type="checkbox" name="cond" value="used"> Used</label>
+        <label class="inline"><input type="checkbox" name="cond" value="refurbished"> Refurbished</label>
+        <label class="inline"><input type="checkbox" name="cond" value="parts"> For parts</label>
+        <label class="inline"><input type="checkbox" name="cond" value="unknown"> Not stated</label>
+      </fieldset>
+
+      <div class="row">
+        <label>Lowest price £ <input name="minPrice" type="number" min="0" step="1" placeholder="none"></label>
+        <label>Highest price £ <input name="maxPrice" type="number" min="0" step="1" placeholder="none"></label>
+      </div>
+      <small class="block">Prices outside this range are left out. Useful for removing bundles and broken units.</small>
+
+      <label class="inline"><input type="checkbox" name="includePostage"> Add postage to the sold price</label>
+      <label class="inline"><input type="checkbox" name="excludeBestOffer"> Leave out “best offer accepted” sales</label>
+      <small class="block" style="margin-top:2px">eBay doesn’t always show the agreed price for these, so the real price may have been lower.</small>
+
+      <label>eBay category number <span class="muted">(optional)</span>
+        <input name="categoryId" inputmode="numeric" placeholder="e.g. 139971 for Video Game Consoles"></label>
+
+      <p class="preview" id="ed-preview"></p>
+
+      <div class="actions">
+        <button class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn primary" value="save" id="ed-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="tip" class="tip" role="status" hidden></div>
+
+  <script src="lib/match.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

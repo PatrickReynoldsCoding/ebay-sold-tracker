@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "eBay Sold Price Tracker",
+  "version": "0.1.0",
+  "description": "Saves eBay UK sold listings as you browse, keeps only exact matches for the item you track, and charts sold prices by month.",
+  "permissions": ["storage", "unlimitedStorage"],
+  "host_permissions": ["https://www.ebay.co.uk/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Open Sold Price Tracker", "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" } },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.ebay.co.uk/sch/*"],
+      "js": ["lib/parse.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
