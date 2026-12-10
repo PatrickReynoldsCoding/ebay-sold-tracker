@@ -90,3 +90,9 @@ test('monthly averages', () => {
 test('findCode on a plain title', () => {
   assert.deepEqual(findCode('HAC-001', 'HAC-001'), { clean: true, variant: null });
 });
+
+test('requireAny accepts any one spelling and rejects titles with none', () => {
+  const phone = { requireAll: 'mudita', requireAny: 'kompakt, kompact, kompackt', exclude: 'spring', conditions: ['used'] };
+  for (const t of ['Mudita Kompakt phone', 'Mudita Kompackt mobile', 'mudita KOMPACT e ink']) assert.ok(autoMatch(L(t), phone).auto, t);
+  for (const t of ['Mudita Pure phone', 'Turbosmart Kompakt spring']) assert.ok(!autoMatch(L(t), phone).auto, t);
+});

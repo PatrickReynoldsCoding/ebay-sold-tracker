@@ -1,0 +1,16 @@
+{
+  "name": "Mudita Kompakt (phone)",
+  "query": "mudita kompakt",
+  "categoryId": "9355",
+  "requireAll": "mudita",
+  "requireAny": "kompakt, kompact, kompackt",
+  "exactCodes": "",
+  "exclude": "pure, harmony, case only, cover only, sleeve, pouch, protector, screen protector, tempered glass, charger only, cable only, strap, stand, spring, springs, coilover, suspension, turbosmart, box only, empty box, faulty, spares, repair, repairs, for parts, not working, broken, cracked, locked, icloud, read description, replacement, shell, housing, manual only, dock only",
+  "conditions": ["new", "used", "refurbished", "unknown"],
+  "minPrice": "100",
+  "maxPrice": "450",
+  "includePostage": false,
+  "excludeBestOffer": false,
+  "dealPrice": 0,
+  "dealPct": 0
+}

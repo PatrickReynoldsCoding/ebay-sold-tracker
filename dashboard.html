@@ -16,6 +16,8 @@
     <nav class="side">
       <button class="btn primary wide" id="new">+ Track a new item</button>
       <ul id="trackers" class="trackers"></ul>
+      <button class="btn wide" id="import">Import profile (JSON)…</button>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
       <button class="btn wide" id="alerts">Deal alerts…</button>
     </nav>
 
@@ -39,6 +41,10 @@
 
       <label>Title must also contain <span class="muted">(comma-separated)</span>
         <input name="requireAll" placeholder="switch, console"></label>
+
+      <label>Title must contain at least one of <span class="muted">(comma-separated)</span>
+        <input name="requireAny" placeholder="kompakt, kompact, kompackt">
+        <small>For spelling variants and alternative names: any one is enough.</small></label>
 
       <label>Exclude titles containing <span class="muted">(comma-separated words or phrases)</span>
         <textarea name="exclude" rows="3"></textarea>

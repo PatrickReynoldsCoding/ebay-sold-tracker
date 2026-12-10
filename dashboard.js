@@ -370,7 +370,7 @@ function readForm() {
   const f = form.elements;
   return {
     name: f.name.value.trim(), query: f.query.value.trim(),
-    exactCodes: f.exactCodes.value, requireAll: f.requireAll.value, exclude: f.exclude.value,
+    exactCodes: f.exactCodes.value, requireAll: f.requireAll.value, requireAny: f.requireAny.value, exclude: f.exclude.value,
     conditions: [...form.querySelectorAll('[name=cond]:checked')].map((x) => x.value),
     minPrice: f.minPrice.value, maxPrice: f.maxPrice.value,
     includePostage: f.includePostage.checked, excludeBestOffer: f.excludeBestOffer.checked,
@@ -384,7 +384,7 @@ function openEditor(t) {
   document.getElementById('ed-title').textContent = t ? 'Edit rules' : 'Track an item';
   const v = t || { name: '', query: '', exactCodes: '', requireAll: '', exclude: DEFAULT_EXCLUDE, conditions: ['new', 'used', 'refurbished', 'unknown'], minPrice: '', maxPrice: '', includePostage: false, excludeBestOffer: false, categoryId: '' };
   const f = form.elements;
-  for (const k of ['name', 'query', 'exactCodes', 'requireAll', 'exclude', 'minPrice', 'maxPrice', 'categoryId', 'dealPct', 'dealPrice']) f[k].value = v[k] || '';
+  for (const k of ['name', 'query', 'exactCodes', 'requireAll', 'requireAny', 'exclude', 'minPrice', 'maxPrice', 'categoryId', 'dealPct', 'dealPrice']) f[k].value = v[k] || '';
   f.includePostage.checked = !!v.includePostage;
   f.excludeBestOffer.checked = !!v.excludeBestOffer;
   form.querySelectorAll('[name=cond]').forEach((c) => { c.checked = (v.conditions || []).includes(c.value); });
@@ -538,4 +538,32 @@ document.getElementById('alerts-sync').addEventListener('click', async () => {
   } catch (e) {
     alertsStatus.textContent = 'Could not sync: ' + e.message;
   }
+});
+
+
+// ---------- import a profile written as JSON (see AGENTS.md) ----------
+const importFile = document.getElementById('import-file');
+document.getElementById('import').addEventListener('click', () => importFile.click());
+importFile.addEventListener('change', async () => {
+  try {
+    const data = JSON.parse(await importFile.files[0].text());
+    const incoming = Array.isArray(data) ? data : [data];
+    for (const p of incoming) {
+      if (!p.name || !p.query) throw new Error('every profile needs a name and a query');
+      const existing = Object.values(trackers).find((t) => t.name === p.name);
+      const id = existing ? existing.id : newId();
+      trackers[id] = {
+        exactCodes: '', requireAll: '', requireAny: '', exclude: '', conditions: ['new', 'used', 'refurbished', 'unknown'],
+        minPrice: '', maxPrice: '', includePostage: false, excludeBestOffer: false, categoryId: '', dealPct: 0, dealPrice: 0,
+        ...(existing || { created: new Date().toISOString(), overrides: {} }), ...p, id,
+      };
+      selected = id;
+    }
+    saveUi();
+    await store.set({ trackers });
+    if (!hasChrome) load();
+  } catch (e) {
+    alert('Could not import: ' + e.message);
+  }
+  importFile.value = '';
 });
