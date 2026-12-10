@@ -96,3 +96,11 @@ test('requireAny accepts any one spelling and rejects titles with none', () => {
   for (const t of ['Mudita Kompakt phone', 'Mudita Kompackt mobile', 'mudita KOMPACT e ink']) assert.ok(autoMatch(L(t), phone).auto, t);
   for (const t of ['Mudita Pure phone', 'Turbosmart Kompakt spring']) assert.ok(!autoMatch(L(t), phone).auto, t);
 });
+
+test('requireAny groups separated by ; must all match', () => {
+  const t = { requireAny: '8 gen 2, 8 gen 3; 16gb, 24gb', conditions: ['used'] };
+  assert.ok(autoMatch(L('Phone Snapdragon 8 Gen 3 24GB'), t).auto);
+  assert.ok(autoMatch(L('Phone SD8+Gen2 16 GB'), t).auto);
+  assert.ok(!autoMatch(L('Phone Snapdragon 8 Gen 3 12GB'), t).auto);
+  assert.ok(!autoMatch(L('Phone 16GB Snapdragon 8 Gen 1'), t).auto);
+});

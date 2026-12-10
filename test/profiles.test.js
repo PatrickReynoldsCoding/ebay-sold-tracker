@@ -72,3 +72,25 @@ test('AYN Thor Max (16GB) keeps Max / 16GB consoles and drops Pro, Base and acce
     ['Sealed AYN Thor Pro 12gb/512gb Black', 833],
   ]) assert.ok(!keep(thor, t, p), t);
 });
+
+const sd = require('../profiles/snapdragon-8-gen2-gen3-16gb.json');
+
+test('Snapdragon 8 Gen 2/3 with 16GB+ keeps matching devices of any type', () => {
+  for (const [t, p] of [
+    ['OnePlus 11 5G-16GB RAM-256GB storage-Snapdragon 8 Gen 2-Black-Unlocked', 229],
+    ['AYN Thor Max White | 16GB+512GB | Batch 6 | Snapdragon 8 Gen 2 |', 483],
+    ['Lenovo Yoga Tab Plus 12.7" 3K Tablet Snapdragon 8 Gen 3 16GB 256GB', 899],
+    ['OnePlus 12 5G 6.82\'\' 512GB/16GB ROM SD8+Gen3 50MP Unlocked', 440],
+    ['REDMAGIC 9 Pro 24GB 1TB Snapdragon 8Gen3 gaming phone', 700],
+  ]) assert.ok(keep(sd, t, p), t);
+  for (const [t, p] of [
+    ['Samsung Galaxy S24 Ultra 12GB 256GB Snapdragon 8 Gen 3', 700],
+    ['Xiaomi 13T Pro 16GB Dimensity 9200+', 400],
+    ['Phone 16GB 512GB Snapdragon 8 Elite', 800],
+    ['Phone 16GB Snapdragon 8+ Gen 1 6.8 inch', 400],
+    ['Phone 16GB Snapdragon 8s Gen 3', 400],
+    ['Xiaomi 14 Pro, 16GB+1TB, 6.73 inch Snapdragon 8 Gen 3 Octa Core', 1330],
+    ['Snapdragon 8 Gen 2 16GB tablet screen protector film', 10],
+    ['OnePlus 11 5G 16GB Snapdragon 8 Gen 2', 1500],
+  ]) assert.ok(!keep(sd, t, p), t);
+});

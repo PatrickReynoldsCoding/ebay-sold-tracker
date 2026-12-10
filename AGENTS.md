@@ -20,7 +20,8 @@ A **profile** (a "tracked item" in the dashboard) tells the app which eBay listi
 | `categoryId` | eBay category number. Very effective: it removes whole classes of junk. Mobile phones are `9355`. Find one by looking at a listing's category in the Browse API (`categories[].categoryId`). |
 | `exactCodes` | Model codes that must appear on their own, e.g. `HAC-001`. Rejects glued versions (`HAC-001A`, `HAC-001-01`). Use for products with revision codes. |
 | `requireAll` | Every word or phrase here must be in the title (AND). Use the brand or product name. |
-| `requireAny` | At least one must be in the title (OR). Use for spelling variants and alternative names: `kompakt, kompact, kompackt`. |
+| `requireAny` | At least one must be in the title (OR). Use for spelling variants and alternative names: `kompakt, kompact, kompackt`. Separate lists with `;` and every list must match (AND of ORs): `8 gen 2, 8 gen 3; 16gb, 24gb`. Phrases also match with `+` between words (`SD8+Gen3`). |
+
 | `exclude` | Any word or phrase here rejects the title. Whole words only: `case` does not hit `showcase`. |
 | `conditions` | Any of `new`, `used`, `refurbished`, `parts`, `unknown`. Leave out `parts` unless wanted. |
 | `minPrice` / `maxPrice` | Strings in £. A floor removes accessories and £1 junk; a ceiling removes bundles. Check against real prices first. |

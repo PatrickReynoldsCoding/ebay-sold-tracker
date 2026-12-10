@@ -1,0 +1,15 @@
+{
+  "name": "Snapdragon 8 Gen 2/3 with 16GB+ RAM",
+  "query": "(snapdragon 8 gen 2,snapdragon 8 gen 3,8 gen 2,8 gen 3) (16gb,24gb)",
+  "categoryId": "",
+  "requireAll": "",
+  "requireAny": "8 gen 2, 8 gen2, 8gen2, sd8 gen 2, sd8 gen2, sd8gen2, 8 gen 3, 8 gen3, 8gen3, sd8 gen 3, sd8 gen3, sd8gen3; 16gb, 16 gb, 16, 18gb, 18 gb, 24gb, 24 gb, 24",
+  "exactCodes": "",
+  "exclude": "8 elite, 8 gen 1, 8 gen1, dimensity, exynos, kirin, tensor, helio, mediatek, octa core, wholesale, job lot, case, cover, charger, adapter, cable, protector, tempered glass, film, lens, strap, stand, dock, cooling fan, box only, empty box, faulty, spares, repair, repairs, for parts, not working, broken, cracked, locked, read description, replacement, screen only, motherboard",
+  "conditions": ["new", "used", "refurbished", "unknown"],
+  "minPrice": "120",
+  "maxPrice": "1200",
+  "includePostage": false,
+  "excludeBestOffer": false,
+  "dealPrice": 0
+}
