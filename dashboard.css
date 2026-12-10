@@ -151,9 +151,10 @@ dialog .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 }
 
 .trackers li.tr { display: flex; align-items: center; gap: 6px; }
-.trackers li.tr > button:first-child { flex: 1; min-width: 0; }
-.switch { all: unset; flex: none; width: 34px; height: 20px; border-radius: 10px; background: var(--border); position: relative; cursor: pointer; transition: background .15s; }
-.switch[aria-checked="true"] { background: #2a78d6; }
+.trackers li.tr > button:first-child { flex: 1; min-width: 0; width: auto; }
+.trackers li.tr > button.switch, .switch { all: unset; box-sizing: border-box; display: block; flex: none; width: 34px; height: 20px; padding: 0; border-radius: 10px; background: var(--border); position: relative; cursor: pointer; transition: background .15s; }
+.trackers li.tr > button.switch:hover { background: var(--border); }
+.trackers li.tr > button.switch[aria-checked="true"], .switch[aria-checked="true"] { background: #2a78d6; }
 .switch .knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
 .switch[aria-checked="true"] .knob { left: 16px; }
 .switch:focus-visible { outline: 2px solid #2a78d6; outline-offset: 2px; }
