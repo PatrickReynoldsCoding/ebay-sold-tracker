@@ -98,7 +98,7 @@ test('requireAny accepts any one spelling and rejects titles with none', () => {
 });
 
 test('requireAny groups separated by ; must all match', () => {
-  const t = { requireAny: '8 gen 2, 8 gen 3; 16gb, 24gb', conditions: ['used'] };
+  const t = { requireAny: '8 gen 2, 8 gen 3, sd8 gen2; 16gb, 16 gb, 24gb', conditions: ['used'] };
   assert.ok(autoMatch(L('Phone Snapdragon 8 Gen 3 24GB'), t).auto);
   assert.ok(autoMatch(L('Phone SD8+Gen2 16 GB'), t).auto);
   assert.ok(!autoMatch(L('Phone Snapdragon 8 Gen 3 12GB'), t).auto);
