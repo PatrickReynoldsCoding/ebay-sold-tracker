@@ -20,18 +20,40 @@ export function toListing(s) {
   };
 }
 
-// Returns active listings that match the profile and cost at least dealPct% under its average.
-export function findDeals(profile, summaries) {
-  const { average, dealPct } = profile;
-  if (!(average > 0) || !(dealPct > 0)) return [];
-  const limit = average * (1 - dealPct / 100);
-  const out = [];
+// The most a listing may cost (postage included) to count as a deal: a £ price wins over a %.
+export function dealLimit(profile) {
+  if (profile.dealPrice > 0) return +profile.dealPrice;
+  if (profile.average > 0 && profile.dealPct > 0) return profile.average * (1 - profile.dealPct / 100);
+  return null;
+}
+
+const minsLeft = (s, now) => (s.itemEndDate ? (Date.parse(s.itemEndDate) - now) / 60000 : Infinity);
+
+// Active listings that match the profile, split into:
+//  deals  - Buy It Now at or under the limit, or an auction at or under it that ends within auctionMins
+//  offers - Buy It Now with Best Offer, asking more than the limit but no more than the average: worth an offer
+export function findDeals(profile, summaries, { auctionMins = 20, now = Date.now() } = {}) {
+  const limit = dealLimit(profile);
+  const deals = [], offers = [];
+  if (!limit) return { deals, offers };
+  const ceiling = profile.average > 0 ? profile.average : limit * 1.5;
   for (const s of summaries) {
-    const l = toListing(s);
+    const opts = s.buyingOptions || [];
+    const isAuction = opts.includes('AUCTION');
+    const l = toListing(isAuction && s.currentBidPrice ? { ...s, price: s.currentBidPrice } : s);
     if (!l.id || l.price == null) continue;
     const d = M.decide(l, { ...profile, includePostage: true });
-    if (!d.included || d.price == null || d.price > limit) continue;
-    out.push({ id: l.id, title: l.title, price: d.price, url: l.url, pctBelow: Math.round((1 - d.price / average) * 100) });
+    if (!d.included || d.price == null) continue;
+    const base = { id: l.id, title: l.title, price: d.price, url: l.url, bestOffer: opts.includes('BEST_OFFER') };
+    if (isAuction) {
+      const left = minsLeft(s, now);
+      if (d.price <= limit && left >= 0 && left <= auctionMins) deals.push({ ...base, kind: 'auction', minsLeft: Math.round(left) });
+    } else if (d.price <= limit) {
+      deals.push({ ...base, kind: 'buy it now' });
+    } else if (base.bestOffer && d.price <= ceiling) {
+      offers.push({ ...base, kind: 'offer', offer: Math.max(1, Math.floor(limit - (l.postage || 0))) });
+    }
   }
-  return out.sort((a, b) => a.price - b.price);
+  const byPrice = (a, b) => a.price - b.price;
+  return { deals: deals.sort(byPrice), offers: offers.sort(byPrice) };
 }

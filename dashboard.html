@@ -66,8 +66,14 @@
       <label>eBay category number <span class="muted">(optional)</span>
         <input name="categoryId" inputmode="numeric" placeholder="e.g. 139971 for Video Game Consoles"></label>
 
-      <label>Alert me when a new listing is this % below the average <span class="muted">(0 = off)</span>
-        <input name="dealPct" type="number" min="0" max="95" step="1" placeholder="e.g. 20"></label>
+      <fieldset>
+        <legend>Deal alerts <span class="muted">(leave both empty for no alerts)</span></legend>
+        <div class="row">
+          <label>Alert at or under £ <input name="dealPrice" type="number" min="0" step="1" placeholder="e.g. 80"></label>
+          <label>or % below average <input name="dealPct" type="number" min="0" max="95" step="1" placeholder="e.g. 20"></label>
+        </div>
+        <small class="block">If you fill in both, the £ price is used. Postage is included. Buy It Now only, plus auctions that are at that price and ending soon. Best-offer listings priced up to the average are flagged as offers to make.</small>
+      </fieldset>
 
       <p class="preview" id="ed-preview"></p>
 
@@ -83,6 +89,7 @@
       <h2>Deal alerts</h2>
       <p class="small">Your Cloudflare Worker checks eBay every hour and sends a phone alert for new listings well under the average. Sync sends it each item’s rules and current average (last 3 months of counted sales).</p>
       <label>Worker address <input name="url" type="url" required placeholder="https://ebay-deal-alerts.….workers.dev"></label>
+      <label>Alert on auctions ending within (minutes) <input name="auctionMins" type="number" min="1" max="1440" step="1" value="20"></label>
       <label>Sync token <input name="token" type="password" required></label>
       <p class="preview" id="alerts-status"></p>
       <div class="actions">

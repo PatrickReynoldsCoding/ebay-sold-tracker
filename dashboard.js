@@ -375,7 +375,7 @@ function readForm() {
     minPrice: f.minPrice.value, maxPrice: f.maxPrice.value,
     includePostage: f.includePostage.checked, excludeBestOffer: f.excludeBestOffer.checked,
     categoryId: f.categoryId.value.replace(/\D/g, ''),
-    dealPct: +f.dealPct.value || 0,
+    dealPct: +f.dealPct.value || 0, dealPrice: +f.dealPrice.value || 0,
   };
 }
 
@@ -384,7 +384,7 @@ function openEditor(t) {
   document.getElementById('ed-title').textContent = t ? 'Edit rules' : 'Track an item';
   const v = t || { name: '', query: '', exactCodes: '', requireAll: '', exclude: DEFAULT_EXCLUDE, conditions: ['new', 'used', 'refurbished', 'unknown'], minPrice: '', maxPrice: '', includePostage: false, excludeBestOffer: false, categoryId: '' };
   const f = form.elements;
-  for (const k of ['name', 'query', 'exactCodes', 'requireAll', 'exclude', 'minPrice', 'maxPrice', 'categoryId', 'dealPct']) f[k].value = v[k] || '';
+  for (const k of ['name', 'query', 'exactCodes', 'requireAll', 'exclude', 'minPrice', 'maxPrice', 'categoryId', 'dealPct', 'dealPrice']) f[k].value = v[k] || '';
   f.includePostage.checked = !!v.includePostage;
   f.excludeBestOffer.checked = !!v.excludeBestOffer;
   form.querySelectorAll('[name=cond]').forEach((c) => { c.checked = (v.conditions || []).includes(c.value); });
@@ -517,6 +517,7 @@ document.getElementById('alerts').addEventListener('click', async () => {
   const c = (await store.get('alertsConfig')).alertsConfig || {};
   alertsForm.elements.url.value = c.url || '';
   alertsForm.elements.token.value = c.token || '';
+  alertsForm.elements.auctionMins.value = c.auctionMins || 20;
   alertsStatus.textContent = '';
   alertsDlg.showModal();
 });
@@ -524,14 +525,15 @@ document.getElementById('alerts').addEventListener('click', async () => {
 document.getElementById('alerts-sync').addEventListener('click', async () => {
   const url = alertsForm.elements.url.value.trim().replace(/\/$/, '');
   const token = alertsForm.elements.token.value.trim();
+  const auctionMins = Math.max(1, +alertsForm.elements.auctionMins.value || 20);
   if (!url || !token) { alertsStatus.textContent = 'Fill in both fields.'; return; }
   alertsStatus.textContent = 'Syncing…';
   try {
     const profiles = await profilesForWorker();
-    const r = await fetch(url + '/sync', { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({ profiles }) });
+    const r = await fetch(url + '/sync', { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({ profiles, config: { auctionMins } }) });
     if (!r.ok) throw new Error(r.status === 401 ? 'wrong token' : 'HTTP ' + r.status);
-    await store.set({ alertsConfig: { url, token } });
-    const live = profiles.filter((p) => p.dealPct > 0 && p.average);
+    await store.set({ alertsConfig: { url, token, auctionMins } });
+    const live = profiles.filter((p) => p.dealPrice > 0 || (p.dealPct > 0 && p.average));
     alertsStatus.textContent = `Synced ${profiles.length} item(s). ${live.length} have alerts on.`;
   } catch (e) {
     alertsStatus.textContent = 'Could not sync: ' + e.message;

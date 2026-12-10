@@ -23,38 +23,45 @@ async function search(profile, token) {
   u.searchParams.set('q', profile.query);
   u.searchParams.set('limit', '200');
   u.searchParams.set('sort', 'newlyListed');
-  u.searchParams.set('filter', 'buyingOptions:{FIXED_PRICE},itemLocationCountry:GB');
+  u.searchParams.set('filter', 'buyingOptions:{FIXED_PRICE|AUCTION},itemLocationCountry:GB');
   if (profile.categoryId) u.searchParams.set('category_ids', profile.categoryId);
   const r = await fetch(u, { headers: { authorization: 'Bearer ' + token, 'x-ebay-c-marketplace-id': 'EBAY_GB' } });
   if (!r.ok) throw new Error(`eBay search ${r.status}`);
   return (await r.json()).itemSummaries || [];
 }
 
-async function notify(env, profile, deals) {
-  const top = deals.slice(0, 5).map((d) => `£${d.price.toFixed(2)} (${d.pctBelow}% below) ${d.title}`).join('\n');
+async function notify(env, title, lines, url, tags) {
   await fetch('https://ntfy.sh/' + env.NTFY_TOPIC, {
     method: 'POST',
-    headers: { Title: `Deal: ${profile.name}`, Click: deals[0].url, Tags: 'moneybag' },
-    body: top + (deals.length > 5 ? `\n+${deals.length - 5} more` : ''),
+    headers: { Title: title, Click: url, Tags: tags },
+    body: lines.join('\n'),
   });
+}
+
+const dealLine = (d) => `£${d.price.toFixed(2)} ${d.kind === 'auction' ? `auction, ${d.minsLeft} min left` : 'buy it now'}${d.bestOffer ? ' (best offer)' : ''}: ${d.title}`;
+const offerLine = (d) => `Offer £${d.offer} (asking £${d.price.toFixed(2)}): ${d.title}`;
+
+async function alertNew(env, key, list, title, line, tags) {
+  const seen = new Set((await env.KV.get(key, 'json')) || []);
+  const fresh = list.filter((d) => !seen.has(d.id));
+  if (!fresh.length) return 0;
+  await notify(env, title, fresh.slice(0, 5).map(line).concat(fresh.length > 5 ? [`+${fresh.length - 5} more`] : []), fresh[0].url, tags);
+  fresh.forEach((d) => seen.add(d.id));
+  await env.KV.put(key, JSON.stringify([...seen].slice(-500)));
+  return fresh.length;
 }
 
 export async function run(env) {
   const profiles = (await env.KV.get('profiles', 'json')) || [];
   const token = await ebayToken(env);
   const report = [];
+  const config = (await env.KV.get('config', 'json')) || {};
   for (const p of profiles) {
     try {
-      const deals = findDeals(p, await search(p, token));
-      const seenKey = 'seen:' + p.id;
-      const seen = new Set((await env.KV.get(seenKey, 'json')) || []);
-      const fresh = deals.filter((d) => !seen.has(d.id));
-      if (fresh.length) {
-        await notify(env, p, fresh);
-        fresh.forEach((d) => seen.add(d.id));
-        await env.KV.put(seenKey, JSON.stringify([...seen].slice(-500)));
-      }
-      report.push({ id: p.id, name: p.name, deals: deals.length, alerted: fresh.length });
+      const { deals, offers } = findDeals(p, await search(p, token), { auctionMins: config.auctionMins ?? 20 });
+      const alerted = await alertNew(env, 'seen:' + p.id, deals, `Deal: ${p.name}`, dealLine, 'moneybag');
+      const offered = await alertNew(env, 'offer:' + p.id, offers, `Offer: ${p.name}`, offerLine, 'speech_balloon');
+      report.push({ id: p.id, name: p.name, deals: deals.length, alerted, offers: offers.length, offered });
     } catch (e) {
       report.push({ id: p.id, name: p.name, error: String(e.message || e) });
     }
@@ -69,14 +76,15 @@ export default {
     if (req.headers.get('authorization') !== 'Bearer ' + env.SYNC_TOKEN) return json({ error: 'unauthorised' }, 401);
     const path = new URL(req.url).pathname;
     if (path === '/sync' && req.method === 'POST') {
-      const { profiles } = await req.json();
+      const { profiles, config } = await req.json();
       if (!Array.isArray(profiles)) return json({ error: 'profiles must be an array' }, 400);
       await env.KV.put('profiles', JSON.stringify(profiles));
+      if (config) await env.KV.put('config', JSON.stringify(config));
       return json({ ok: true, count: profiles.length });
     }
     if (path === '/profiles') return json((await env.KV.get('profiles', 'json')) || []);
     if (path === '/run') return json(await run(env));
-    if (path === '/test') { await notify(env, { name: 'Test' }, [{ price: 1, pctBelow: 99, title: 'Test alert from your deal tracker', url: 'https://www.ebay.co.uk' }]); return json({ ok: true }); }
+    if (path === '/test') { await notify(env, 'Test', ['Test alert from your deal tracker'], 'https://www.ebay.co.uk', 'white_check_mark'); return json({ ok: true }); }
     return json({ error: 'not found' }, 404);
   },
 };
