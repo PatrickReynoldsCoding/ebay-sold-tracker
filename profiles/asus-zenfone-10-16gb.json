@@ -1,0 +1,15 @@
+{
+  "name": "Asus Zenfone 10 (16GB)",
+  "query": "asus zenfone 10",
+  "categoryId": "9355",
+  "requireAll": "",
+  "requireAny": "16gb, 16 gb, 16, 512gb, 512 gb",
+  "exactCodes": "Zenfone 10",
+  "exclude": "8gb, 8 gb, 12gb, 12 gb, case, cover, charger, adapter, cable, protector, tempered glass, film, lens, strap, digitizer, digitiser, display, replacement, battery, housing, shell, box only, empty box, faulty, spares, repair, repairs, for parts, not working, broken, cracked, locked, read description",
+  "conditions": ["new", "used", "refurbished", "unknown"],
+  "minPrice": "200",
+  "maxPrice": "900",
+  "includePostage": false,
+  "excludeBestOffer": false,
+  "dealPrice": 0
+}

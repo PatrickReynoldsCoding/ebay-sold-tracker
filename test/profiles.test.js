@@ -94,3 +94,21 @@ test('Snapdragon 8 Gen 2/3 with 16GB+ keeps matching devices of any type', () =>
     ['OnePlus 11 5G 16GB Snapdragon 8 Gen 2', 1500],
   ]) assert.ok(!keep(sd, t, p), t);
 });
+
+const zen = require('../profiles/asus-zenfone-10-16gb.json');
+
+test('Zenfone 10 (16GB) keeps the 16GB/512GB model and drops 8GB models and other Zenfones', () => {
+  for (const [t, p] of [
+    ['ASUS Zenfone 10 512GB 16GB Snapdragon 8 Gen 2 50MP 5.9 Black Unlocked', 557],
+    ['ASUS Zenfone 10 16GB RAM / 512GB Storage Excellent Condition Unlocked Red', 500],
+    ['Asus Zenfone10 512GB Midnight Black', 480],
+  ]) assert.ok(keep(zen, t, p), t);
+  for (const [t, p] of [
+    ['ASUS Zenfone 10 256GB 8GB RAM Eclipse Red SIM Free Unlocked', 499],
+    ['ASUS ZenFone 10 DUAL SIM SIM Free 8GB RAM 128GB ROM Unlocked', 466],
+    ['Asus Zenfone 10 8/256GB Black Unlocked', 560],
+    ['ASUS Zenfone 11 Ultra 16GB 512GB', 600],
+    ['For Asus Zenfone 10 16GB 512GB idewei Leather Phone Case', 24],
+    ['Asus Zenfone 10 AI2302 AMOLED Display Touch Digitizer Assembly 512GB', 55],
+  ]) assert.ok(!keep(zen, t, p), t);
+});
