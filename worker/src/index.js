@@ -82,6 +82,20 @@ export default {
       if (config) await env.KV.put('config', JSON.stringify(config));
       return json({ ok: true, count: profiles.length });
     }
+    if (path === '/inbox' && req.method === 'POST') {
+      const { profiles } = await req.json();
+      if (!Array.isArray(profiles) || profiles.some((p) => !p || !p.name || !p.query)) return json({ error: 'every profile needs a name and a query' }, 400);
+      const inbox = ((await env.KV.get('inbox', 'json')) || []).filter((x) => !profiles.some((p) => p.name === x.name));
+      await env.KV.put('inbox', JSON.stringify([...inbox, ...profiles]));
+      return json({ ok: true, waiting: inbox.length + profiles.length });
+    }
+    if (path === '/inbox') return json({ profiles: (await env.KV.get('inbox', 'json')) || [] });
+    if (path === '/inbox/ack' && req.method === 'POST') {
+      const { names } = await req.json();
+      const inbox = ((await env.KV.get('inbox', 'json')) || []).filter((x) => !names.includes(x.name));
+      await env.KV.put('inbox', JSON.stringify(inbox));
+      return json({ ok: true, waiting: inbox.length });
+    }
     if (path === '/profiles') return json((await env.KV.get('profiles', 'json')) || []);
     if (path === '/run') return json(await run(env));
     if (path === '/test') { await notify(env, 'Test', ['Test alert from your deal tracker'], 'https://www.ebay.co.uk', 'white_check_mark'); return json({ ok: true }); }

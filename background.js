@@ -1,3 +1,4 @@
+importScripts('lib/match.js', 'lib/sync.js');
 // Opens the dashboard, remembers which tab belongs to which tracked item,
 // and merges saved listings into storage one batch at a time.
 const DASHBOARD = chrome.runtime.getURL('dashboard.html');
@@ -62,3 +63,22 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   })().then(reply, (e) => reply({ ok: false, error: e.message }));
   return true;
 });
+
+
+// ---- profiles written by Claude arrive through the Worker inbox: pull them in without any clicking ----
+async function pullInbox() {
+  const { alertsConfig: cfg } = await chrome.storage.local.get('alertsConfig');
+  if (!cfg || !cfg.url || !cfg.token) return;
+  const { profiles } = await SPT_sync.readInbox(cfg);
+  if (!profiles.length) return;
+  const { trackers = {} } = await chrome.storage.local.get('trackers');
+  SPT_sync.mergeProfiles(trackers, profiles, () => Math.random().toString(36).slice(2, 10));
+  await chrome.storage.local.set({ trackers });
+  await SPT_sync.ackInbox(cfg, profiles.map((p) => p.name));
+  const built = await SPT_sync.buildProfiles(trackers, async (id) => (await chrome.storage.local.get('L:' + id))['L:' + id] || {});
+  await SPT_sync.pushProfiles(cfg, built);
+}
+chrome.alarms.create('inbox', { periodInMinutes: 1 });
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'inbox') pullInbox().catch(() => {}); });
+chrome.runtime.onStartup.addListener(() => pullInbox().catch(() => {}));
+chrome.runtime.onInstalled.addListener(() => pullInbox().catch(() => {}));

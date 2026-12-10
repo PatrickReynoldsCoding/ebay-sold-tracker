@@ -497,21 +497,7 @@ const alertsDlg = document.getElementById('alerts-dlg');
 const alertsForm = document.getElementById('alerts-form');
 const alertsStatus = document.getElementById('alerts-status');
 
-async function profilesForWorker() {
-  const d = new Date(); d.setUTCMonth(d.getUTCMonth() - 3);
-  const cutoff = d.toISOString().slice(0, 10);
-  const out = [];
-  for (const t of Object.values(trackers)) {
-    const ls = ((await store.get('L:' + t.id))['L:' + t.id]) || {};
-    const included = evaluate(t, ls).filter((x) => x.d.included);
-    const recent = included.filter((x) => x.l.soldDate >= cutoff);
-    const pool = recent.length >= 3 ? recent : included;
-    const prices = pool.map((x) => x.d.price);
-    const { overrides, ...rules } = t;
-    out.push({ ...rules, average: prices.length ? prices.reduce((a, b) => a + b, 0) / prices.length : null, sales: prices.length });
-  }
-  return out;
-}
+const profilesForWorker = () => SPT_sync.buildProfiles(trackers, async (id) => (await store.get('L:' + id))['L:' + id] || {});
 
 document.getElementById('alerts').addEventListener('click', async () => {
   const c = (await store.get('alertsConfig')).alertsConfig || {};
@@ -530,8 +516,7 @@ document.getElementById('alerts-sync').addEventListener('click', async () => {
   alertsStatus.textContent = 'Syncing…';
   try {
     const profiles = await profilesForWorker();
-    const r = await fetch(url + '/sync', { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({ profiles, config: { auctionMins } }) });
-    if (!r.ok) throw new Error(r.status === 401 ? 'wrong token' : 'HTTP ' + r.status);
+    await SPT_sync.pushProfiles({ url, token, auctionMins }, profiles);
     await store.set({ alertsConfig: { url, token, auctionMins } });
     const live = profiles.filter((p) => p.dealPrice > 0 || (p.dealPct > 0 && p.average));
     alertsStatus.textContent = `Synced ${profiles.length} item(s). ${live.length} have alerts on.`;
@@ -547,18 +532,7 @@ document.getElementById('import').addEventListener('click', () => importFile.cli
 importFile.addEventListener('change', async () => {
   try {
     const data = JSON.parse(await importFile.files[0].text());
-    const incoming = Array.isArray(data) ? data : [data];
-    for (const p of incoming) {
-      if (!p.name || !p.query) throw new Error('every profile needs a name and a query');
-      const existing = Object.values(trackers).find((t) => t.name === p.name);
-      const id = existing ? existing.id : newId();
-      trackers[id] = {
-        exactCodes: '', requireAll: '', requireAny: '', exclude: '', conditions: ['new', 'used', 'refurbished', 'unknown'],
-        minPrice: '', maxPrice: '', includePostage: false, excludeBestOffer: false, categoryId: '', dealPct: 0, dealPrice: 0,
-        ...(existing || { created: new Date().toISOString(), overrides: {} }), ...p, id,
-      };
-      selected = id;
-    }
+    selected = SPT_sync.mergeProfiles(trackers, Array.isArray(data) ? data : [data], newId);
     saveUi();
     await store.set({ trackers });
     if (!hasChrome) load();

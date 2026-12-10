@@ -8,7 +8,8 @@ A **profile** (a "tracked item" in the dashboard) tells the app which eBay listi
 2. **Write `profiles/<name>.json`** (fields below). Start strict. A missed listing costs little; a wrong one corrupts the average.
 3. **Run the checker until it is right.** Every `DROP` line shows the reason. Fix the rules, not the data.
 4. **Add a test** in `test/profiles.test.js` with real titles: some that must be kept, and the junk that must be dropped. Run `npm test`.
-5. **Tell the owner to import it**: dashboard, **Import profile (JSON)…**. Claude cannot write the extension's storage. Importing a profile with an existing name updates it. Then they press **Deal alerts… > Save and sync now** to send it to the Worker.
+5. **Push it yourself, no importing:** `node scripts/push-profile.mjs profiles/<name>.json`. It goes to the Worker inbox. The extension checks the inbox every minute (Chrome must be open; otherwise it picks it up at the next start), saves the profile, shows it in the dashboard and syncs it back to the Worker. Pushing a profile with an existing name updates it and keeps the owner's include/exclude choices. This needs the owner to have saved the Worker address and token once under **Deal alerts…**.
+6. **Confirm it landed:** after about a minute, `curl -s -H "authorization: Bearer $SYNC_TOKEN" $WORKER_URL/inbox` should list nothing (it was taken), and `/profiles` should list it. To collect sold prices the owner still opens the sold search from the dashboard, because eBay sold pages can only be read in their browser.
 
 ## Fields
 
