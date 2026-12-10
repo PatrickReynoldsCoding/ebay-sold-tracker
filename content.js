@@ -9,8 +9,12 @@
   const norm = (s) => (s || '').toLowerCase().replace(/\s+/g, ' ').trim();
   const send = (msg) => chrome.runtime.sendMessage(msg);
 
-  const listings = SPT_parse.parseSoldPage(document);
-  const usable = listings.filter(SPT_parse.usable);
+  // eBay can fill the results in after the page "loads", so wait for them (up to 10 s).
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (let i = 0; i < 40 && !SPT_parse.parseSoldPage(document).length; i++) await sleep(250);
+
+  let listings = SPT_parse.parseSoldPage(document);
+  let usable = listings.filter(SPT_parse.usable);
 
   const { trackers = {} } = await chrome.storage.local.get('trackers');
   const list = Object.values(trackers).sort((a, b) => a.name.localeCompare(b.name));
@@ -85,6 +89,8 @@
     if (!pick.value) return;
     save.disabled = true;
     setStatus('Saving…');
+    listings = SPT_parse.parseSoldPage(document);
+    usable = listings.filter(SPT_parse.usable);
     try {
       const r = await send({ type: 'save', trackerId: pick.value, listings: usable });
       if (!r.ok) throw new Error(r.error);
