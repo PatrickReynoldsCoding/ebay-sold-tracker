@@ -1,0 +1,82 @@
+// Hourly: search eBay for each synced profile and ntfy when a listing is well under average.
+import { findDeals } from './deals.js';
+
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization,content-type', 'access-control-allow-methods': 'GET,POST,OPTIONS' };
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', ...CORS } });
+
+async function ebayToken(env) {
+  const cached = await env.KV.get('ebay-token', 'json');
+  if (cached && cached.exp > Date.now() + 60000) return cached.token;
+  const r = await fetch('https://api.ebay.com/identity/v1/oauth2/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', authorization: 'Basic ' + btoa(`${env.EBAY_APP_ID}:${env.EBAY_CERT_ID}`) },
+    body: 'grant_type=client_credentials&scope=' + encodeURIComponent('https://api.ebay.com/oauth/api_scope'),
+  });
+  if (!r.ok) throw new Error('eBay token ' + r.status);
+  const j = await r.json();
+  await env.KV.put('ebay-token', JSON.stringify({ token: j.access_token, exp: Date.now() + j.expires_in * 1000 }), { expirationTtl: j.expires_in });
+  return j.access_token;
+}
+
+async function search(profile, token) {
+  const u = new URL('https://api.ebay.com/buy/browse/v1/item_summary/search');
+  u.searchParams.set('q', profile.query);
+  u.searchParams.set('limit', '200');
+  u.searchParams.set('sort', 'newlyListed');
+  u.searchParams.set('filter', 'buyingOptions:{FIXED_PRICE},itemLocationCountry:GB');
+  if (profile.categoryId) u.searchParams.set('category_ids', profile.categoryId);
+  const r = await fetch(u, { headers: { authorization: 'Bearer ' + token, 'x-ebay-c-marketplace-id': 'EBAY_GB' } });
+  if (!r.ok) throw new Error(`eBay search ${r.status}`);
+  return (await r.json()).itemSummaries || [];
+}
+
+async function notify(env, profile, deals) {
+  const top = deals.slice(0, 5).map((d) => `£${d.price.toFixed(2)} (${d.pctBelow}% below) ${d.title}`).join('\n');
+  await fetch('https://ntfy.sh/' + env.NTFY_TOPIC, {
+    method: 'POST',
+    headers: { Title: `Deal: ${profile.name}`, Click: deals[0].url, Tags: 'moneybag' },
+    body: top + (deals.length > 5 ? `\n+${deals.length - 5} more` : ''),
+  });
+}
+
+export async function run(env) {
+  const profiles = (await env.KV.get('profiles', 'json')) || [];
+  const token = await ebayToken(env);
+  const report = [];
+  for (const p of profiles) {
+    try {
+      const deals = findDeals(p, await search(p, token));
+      const seenKey = 'seen:' + p.id;
+      const seen = new Set((await env.KV.get(seenKey, 'json')) || []);
+      const fresh = deals.filter((d) => !seen.has(d.id));
+      if (fresh.length) {
+        await notify(env, p, fresh);
+        fresh.forEach((d) => seen.add(d.id));
+        await env.KV.put(seenKey, JSON.stringify([...seen].slice(-500)));
+      }
+      report.push({ id: p.id, name: p.name, deals: deals.length, alerted: fresh.length });
+    } catch (e) {
+      report.push({ id: p.id, name: p.name, error: String(e.message || e) });
+    }
+  }
+  return report;
+}
+
+export default {
+  async scheduled(_e, env, ctx) { ctx.waitUntil(run(env)); },
+  async fetch(req, env) {
+    if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+    if (req.headers.get('authorization') !== 'Bearer ' + env.SYNC_TOKEN) return json({ error: 'unauthorised' }, 401);
+    const path = new URL(req.url).pathname;
+    if (path === '/sync' && req.method === 'POST') {
+      const { profiles } = await req.json();
+      if (!Array.isArray(profiles)) return json({ error: 'profiles must be an array' }, 400);
+      await env.KV.put('profiles', JSON.stringify(profiles));
+      return json({ ok: true, count: profiles.length });
+    }
+    if (path === '/profiles') return json((await env.KV.get('profiles', 'json')) || []);
+    if (path === '/run') return json(await run(env));
+    if (path === '/test') { await notify(env, { name: 'Test' }, [{ price: 1, pctBelow: 99, title: 'Test alert from your deal tracker', url: 'https://www.ebay.co.uk' }]); return json({ ok: true }); }
+    return json({ error: 'not found' }, 404);
+  },
+};

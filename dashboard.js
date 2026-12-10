@@ -375,6 +375,7 @@ function readForm() {
     minPrice: f.minPrice.value, maxPrice: f.maxPrice.value,
     includePostage: f.includePostage.checked, excludeBestOffer: f.excludeBestOffer.checked,
     categoryId: f.categoryId.value.replace(/\D/g, ''),
+    dealPct: +f.dealPct.value || 0,
   };
 }
 
@@ -383,7 +384,7 @@ function openEditor(t) {
   document.getElementById('ed-title').textContent = t ? 'Edit rules' : 'Track an item';
   const v = t || { name: '', query: '', exactCodes: '', requireAll: '', exclude: DEFAULT_EXCLUDE, conditions: ['new', 'used', 'refurbished', 'unknown'], minPrice: '', maxPrice: '', includePostage: false, excludeBestOffer: false, categoryId: '' };
   const f = form.elements;
-  for (const k of ['name', 'query', 'exactCodes', 'requireAll', 'exclude', 'minPrice', 'maxPrice', 'categoryId']) f[k].value = v[k] || '';
+  for (const k of ['name', 'query', 'exactCodes', 'requireAll', 'exclude', 'minPrice', 'maxPrice', 'categoryId', 'dealPct']) f[k].value = v[k] || '';
   f.includePostage.checked = !!v.includePostage;
   f.excludeBestOffer.checked = !!v.excludeBestOffer;
   form.querySelectorAll('[name=cond]').forEach((c) => { c.checked = (v.conditions || []).includes(c.value); });
@@ -489,3 +490,50 @@ function devStore() {
     openSearch: (t) => window.open(searchUrl(t), '_blank', 'noopener'),
   };
 }
+
+
+// ---------- deal alerts (sync profiles + averages to the Cloudflare Worker) ----------
+const alertsDlg = document.getElementById('alerts-dlg');
+const alertsForm = document.getElementById('alerts-form');
+const alertsStatus = document.getElementById('alerts-status');
+
+async function profilesForWorker() {
+  const d = new Date(); d.setUTCMonth(d.getUTCMonth() - 3);
+  const cutoff = d.toISOString().slice(0, 10);
+  const out = [];
+  for (const t of Object.values(trackers)) {
+    const ls = ((await store.get('L:' + t.id))['L:' + t.id]) || {};
+    const included = evaluate(t, ls).filter((x) => x.d.included);
+    const recent = included.filter((x) => x.l.soldDate >= cutoff);
+    const pool = recent.length >= 3 ? recent : included;
+    const prices = pool.map((x) => x.d.price);
+    const { overrides, ...rules } = t;
+    out.push({ ...rules, average: prices.length ? prices.reduce((a, b) => a + b, 0) / prices.length : null, sales: prices.length });
+  }
+  return out;
+}
+
+document.getElementById('alerts').addEventListener('click', async () => {
+  const c = (await store.get('alertsConfig')).alertsConfig || {};
+  alertsForm.elements.url.value = c.url || '';
+  alertsForm.elements.token.value = c.token || '';
+  alertsStatus.textContent = '';
+  alertsDlg.showModal();
+});
+
+document.getElementById('alerts-sync').addEventListener('click', async () => {
+  const url = alertsForm.elements.url.value.trim().replace(/\/$/, '');
+  const token = alertsForm.elements.token.value.trim();
+  if (!url || !token) { alertsStatus.textContent = 'Fill in both fields.'; return; }
+  alertsStatus.textContent = 'Syncing…';
+  try {
+    const profiles = await profilesForWorker();
+    const r = await fetch(url + '/sync', { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({ profiles }) });
+    if (!r.ok) throw new Error(r.status === 401 ? 'wrong token' : 'HTTP ' + r.status);
+    await store.set({ alertsConfig: { url, token } });
+    const live = profiles.filter((p) => p.dealPct > 0 && p.average);
+    alertsStatus.textContent = `Synced ${profiles.length} item(s). ${live.length} have alerts on.`;
+  } catch (e) {
+    alertsStatus.textContent = 'Could not sync: ' + e.message;
+  }
+});

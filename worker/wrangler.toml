@@ -1,0 +1,11 @@
+name = "ebay-deal-alerts"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+account_id = "25ed2046d4bc703dae0589563fcfeeef"
+
+[triggers]
+crons = ["0 * * * *"]
+
+[[kv_namespaces]]
+binding = "KV"
+id = "0b1e6674078b4b589702db588cdd4bcc"
