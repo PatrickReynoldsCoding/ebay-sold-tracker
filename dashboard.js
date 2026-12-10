@@ -76,14 +76,31 @@ function evaluate(t, ls) {
   return Object.values(ls).map((l) => ({ l, d: M.decide(l, t) }));
 }
 
+// ---------- alerts on/off switch (sidebar and profile header) ----------
+const alertsOn = (t) => t.enabled !== false;
+function alertSwitch(t) {
+  const on = alertsOn(t);
+  return h('button', {
+    class: 'switch', role: 'switch', 'aria-checked': on ? 'true' : 'false',
+    title: on ? 'Deal alerts on. Click to turn off.' : 'Deal alerts off. Click to turn on.',
+    onclick: async (e) => {
+      e.stopPropagation();
+      trackers[t.id] = { ...trackers[t.id], enabled: !alertsOn(t) };
+      await store.set({ trackers });
+      if (!hasChrome) load();
+    },
+  }, h('span', { class: 'knob' }));
+}
+
 // ---------- sidebar ----------
 function renderSide() {
   const ul = document.getElementById('trackers');
   ul.replaceChildren(...Object.values(trackers).sort((a, b) => a.name.localeCompare(b.name)).map((t) =>
-    h('li', null, h('button', {
+    h('li', { class: 'tr' }, h('button', {
       'aria-current': t.id === selected ? 'true' : 'false',
       onclick: async () => { selected = t.id; ui.q = ''; ui.limit = 100; saveUi(); await load(); },
-    }, t.name, h('span', { class: 'sub' }, t.lastChecked ? 'Checked ' + fmtDate(t.lastChecked.slice(0, 10)) : 'Not checked yet')))));
+    }, t.name, h('span', { class: 'sub' }, t.lastChecked ? 'Checked ' + fmtDate(t.lastChecked.slice(0, 10)) : 'Not checked yet')),
+      alertSwitch(t))));
 }
 
 // ---------- main ----------
@@ -131,6 +148,7 @@ function renderMain() {
   main.replaceChildren(
     h('div', { class: 'head' },
       h('h2', null, t.name),
+      h('label', { class: 'alert-toggle' }, alertSwitch(t), alertsOn(t) ? 'Deal alerts on' : 'Deal alerts off'),
       h('div', { class: 'btns' },
         h('button', { class: 'btn primary', onclick: () => store.openSearch(t) }, 'Find sold listings on eBay'),
         h('button', { class: 'btn', onclick: () => openEditor(t) }, 'Edit rules'),
@@ -518,7 +536,7 @@ document.getElementById('alerts-sync').addEventListener('click', async () => {
     const profiles = await profilesForWorker();
     await SPT_sync.pushProfiles({ url, token, auctionMins }, profiles);
     await store.set({ alertsConfig: { url, token, auctionMins } });
-    const live = profiles.filter((p) => p.dealPrice > 0 || (p.dealPct > 0 && p.average));
+    const live = profiles.filter((p) => p.enabled !== false && (p.dealPrice > 0 || (p.dealPct > 0 && p.average)));
     alertsStatus.textContent = `Synced ${profiles.length} item(s). ${live.length} have alerts on.`;
   } catch (e) {
     alertsStatus.textContent = 'Could not sync: ' + e.message;

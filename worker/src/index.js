@@ -56,7 +56,7 @@ export async function run(env) {
   const token = await ebayToken(env);
   const report = [];
   const config = (await env.KV.get('config', 'json')) || {};
-  for (const p of profiles) {
+  for (const p of profiles.filter((x) => x.enabled !== false)) {
     try {
       const { deals, offers } = findDeals(p, await search(p, token), { auctionMins: config.auctionMins ?? 20 });
       const alerted = await alertNew(env, 'seen:' + p.id, deals, `Deal: ${p.name}`, dealLine, 'moneybag');

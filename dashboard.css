@@ -149,3 +149,12 @@ dialog .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .rows .right { grid-column: 2; flex-direction: row; align-items: center; justify-content: flex-start; flex-wrap: wrap; }
   .tabs input { margin-left: 0; width: 100%; }
 }
+
+.trackers li.tr { display: flex; align-items: center; gap: 6px; }
+.trackers li.tr > button:first-child { flex: 1; min-width: 0; }
+.switch { all: unset; flex: none; width: 34px; height: 20px; border-radius: 10px; background: var(--border); position: relative; cursor: pointer; transition: background .15s; }
+.switch[aria-checked="true"] { background: #2a78d6; }
+.switch .knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+.switch[aria-checked="true"] .knob { left: 16px; }
+.switch:focus-visible { outline: 2px solid #2a78d6; outline-offset: 2px; }
+.alert-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-right: auto; }

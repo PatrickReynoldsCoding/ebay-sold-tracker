@@ -1,0 +1,17 @@
+{
+  "name": "AYN Thor Max (16GB)",
+  "query": "ayn thor",
+  "categoryId": "139971",
+  "requireAll": "thor",
+  "requireAny": "max, 16gb, 16 gb, 16",
+  "exactCodes": "",
+  "exclude": "pro, base, lite, 8gb, 8 gb, 12gb, 12 gb, box only, empty box, faulty, spares, repair, repairs, for parts, not working, broken, cracked, locked, read description",
+  "conditions": ["new", "used", "refurbished", "unknown"],
+  "minPrice": "300",
+  "maxPrice": "900",
+  "includePostage": false,
+  "excludeBestOffer": false,
+  "enabled": true,
+  "dealPrice": 0,
+  "dealPct": 0
+}

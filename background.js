@@ -82,3 +82,17 @@ chrome.alarms.create('inbox', { periodInMinutes: 1 });
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'inbox') pullInbox().catch(() => {}); });
 chrome.runtime.onStartup.addListener(() => pullInbox().catch(() => {}));
 chrome.runtime.onInstalled.addListener(() => pullInbox().catch(() => {}));
+
+// ---- keep the Worker in step: any change to a profile or to saved sales syncs it ~30 s later ----
+async function syncNow() {
+  const { alertsConfig: cfg, trackers = {} } = await chrome.storage.local.get(['alertsConfig', 'trackers']);
+  if (!cfg || !cfg.url || !cfg.token) return;
+  const built = await SPT_sync.buildProfiles(trackers, async (id) => (await chrome.storage.local.get('L:' + id))['L:' + id] || {});
+  await SPT_sync.pushProfiles(cfg, built);
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && Object.keys(changes).some((k) => k === 'trackers' || k.startsWith('L:'))) {
+    chrome.alarms.create('sync', { delayInMinutes: 0.5 }); // re-creating the alarm restarts the wait
+  }
+});
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'sync') syncNow().catch(() => {}); });

@@ -32,3 +32,41 @@ test('mudita-kompakt drops springs, other brands, other Mudita products and acce
 test('mudita-kompakt drops prices that are clearly not a phone', () => {
   assert.ok(!kept('Mudita Kompakt minimalist phone', 15));
 });
+
+const rog = require('../profiles/asus-rog-phone-8-16gb.json');
+const thor = require('../profiles/ayn-thor-max-16gb.json');
+const keep = (profile, title, price) => decide(L(title, price), profile).included;
+
+test('ROG Phone 8 (16GB, non-Pro) keeps only the 16GB base model', () => {
+  for (const [t, p] of [
+    ['Asus ROG Phone 8 UNlocked any carrier 512 GB Google Play MobilePhone', 480],
+    ['Asus ROG Phone 8 5G Phantom Black 512GB + 16GB Dual-SIM Unlocked', 600],
+    ['ASUS ROG Phone8 16GB RAM 256GB Rebel Grey', 520],
+  ]) assert.ok(keep(rog, t, p), t);
+  for (const [t, p] of [
+    ['Asus ROG Phone 8 5G 6.78 50MP Android Google Play Global 256GB 12GB RAM', 420],
+    ['Asus ROG Phone 8 Pro 512GB Unlocked 16GB', 475],
+    ['Asus ROG Phone 8pro Android Google Play Global', 500],
+    ['Asus ROG Phone 9 5G 16GB 512GB', 700],
+    ['ASUS ROG Phone 6 16+512GB Unlocked', 480],
+    ['For ASUS ROG Phone 8 16GB idewei Leather Phone Case', 24],
+    ['65W Charger USB-C For Asus ROG Phone 8 Pro', 350],
+  ]) assert.ok(!keep(rog, t, p), t);
+});
+
+test('AYN Thor Max (16GB) keeps Max / 16GB consoles and drops Pro, Base and accessories', () => {
+  for (const [t, p] of [
+    ['AYN Thor Max Black 16GB RAM 512GB Dual Screen OLED Android Retro Handheld', 505],
+    ['AYN Thor 16GB RAM 1 TB ROM Android 13 Handheld Game Console Sealed Box Batch 7', 600],
+    ['AYN Thor 1TB Max Gaming Handheld Console With 256GB Micro SD Card', 401],
+    ['Ayn Thor Max 16gb 512gb Rainbow Handheld Console boxed with grips TPU shell', 549],
+  ]) assert.ok(keep(thor, t, p), t);
+  for (const [t, p] of [
+    ['AYN Thor Pro Black 12GB/256GB Boxed Bundle', 430],
+    ['AYN Thor 8GB RAM 128GB Space Android 13 Handheld Console Black Sealed Batch 7', 390],
+    ['AYN Thor Base 8+128GB Black (Batch 3)', 496],
+    ['AYN Thor Ergonomic Grip 3D Printed Handheld Gaming Handle', 13],
+    ['Original Small Retroid 5 Flip 2 & Ayn Thor Analogue Thumbsticks Yellow Pair', 14],
+    ['Sealed AYN Thor Pro 12gb/512gb Black', 833],
+  ]) assert.ok(!keep(thor, t, p), t);
+});
