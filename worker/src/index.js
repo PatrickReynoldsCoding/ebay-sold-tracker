@@ -30,10 +30,10 @@ async function search(profile, token) {
   return (await r.json()).itemSummaries || [];
 }
 
-async function notify(env, title, lines, url, tags) {
+async function notify(env, title, lines, url, tags, priority = 'default') {
   await fetch('https://ntfy.sh/' + env.NTFY_TOPIC, {
     method: 'POST',
-    headers: { Title: title, Click: url, Tags: tags },
+    headers: { Title: title, Click: url, Tags: tags, Priority: priority },
     body: lines.join('\n'),
   });
 }
@@ -41,11 +41,11 @@ async function notify(env, title, lines, url, tags) {
 const dealLine = (d) => `£${d.price.toFixed(2)} ${d.kind === 'auction' ? `auction, ${d.minsLeft} min left` : 'buy it now'}${d.bestOffer ? ' (best offer)' : ''}: ${d.title}`;
 const offerLine = (d) => `Offer £${d.offer} (asking £${d.price.toFixed(2)}): ${d.title}`;
 
-async function alertNew(env, key, list, title, line, tags) {
+async function alertNew(env, key, list, title, line, tags, priority) {
   const seen = new Set((await env.KV.get(key, 'json')) || []);
   const fresh = list.filter((d) => !seen.has(d.id));
   if (!fresh.length) return 0;
-  await notify(env, title, fresh.slice(0, 5).map(line).concat(fresh.length > 5 ? [`+${fresh.length - 5} more`] : []), fresh[0].url, tags);
+  await notify(env, title, fresh.slice(0, 5).map(line).concat(fresh.length > 5 ? [`+${fresh.length - 5} more`] : []), fresh[0].url, tags, priority);
   fresh.forEach((d) => seen.add(d.id));
   await env.KV.put(key, JSON.stringify([...seen].slice(-500)));
   return fresh.length;
@@ -59,7 +59,7 @@ export async function run(env) {
   for (const p of profiles.filter((x) => x.enabled !== false)) {
     try {
       const { deals, offers } = findDeals(p, await search(p, token), { auctionMins: config.auctionMins ?? 20 });
-      const alerted = await alertNew(env, 'seen:' + p.id, deals, `Deal: ${p.name}`, dealLine, 'moneybag');
+      const alerted = await alertNew(env, 'seen:' + p.id, deals, `Deal: ${p.name}`, dealLine, 'moneybag', 'high');
       const offered = await alertNew(env, 'offer:' + p.id, offers, `Offer: ${p.name}`, offerLine, 'speech_balloon');
       report.push({ id: p.id, name: p.name, deals: deals.length, alerted, offers: offers.length, offered });
     } catch (e) {
