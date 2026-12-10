@@ -33,19 +33,21 @@ test('mudita-kompakt drops prices that are clearly not a phone', () => {
   assert.ok(!kept('Mudita Kompakt minimalist phone', 15));
 });
 
-const rog = require('../profiles/asus-rog-phone-8-16gb.json');
+const rog = require('../profiles/asus-rog-phone-8-16gb-ram.json');
 const thor = require('../profiles/ayn-thor-max-16gb.json');
 const keep = (profile, title, price) => decide(L(title, price), profile).included;
 
-test('ROG Phone 8 (16GB, non-Pro) keeps only the 16GB base model', () => {
+test('ROG Phone 8 (16GB RAM) keeps 16GB phones, Pro or not, and drops 12GB and 24GB', () => {
   for (const [t, p] of [
     ['Asus ROG Phone 8 UNlocked any carrier 512 GB Google Play MobilePhone', 480],
     ['Asus ROG Phone 8 5G Phantom Black 512GB + 16GB Dual-SIM Unlocked', 600],
     ['ASUS ROG Phone8 16GB RAM 256GB Rebel Grey', 520],
+    ['ASUS ROG Phone 8 Pro Unlocked 512GB 16GB RAM Google Play Gaming Phone GOOD', 417],
   ]) assert.ok(keep(rog, t, p), t);
   for (const [t, p] of [
     ['Asus ROG Phone 8 5G 6.78 50MP Android Google Play Global 256GB 12GB RAM', 420],
-    ['Asus ROG Phone 8 Pro 512GB Unlocked 16GB', 475],
+    ['Asus ROG Phone 8 Pro 1TB Black 24GB Android AMOLED 165Hz BUNDLE', 670],
+    ['Asus ROG Phone 8 Pro Unlocked Android Gaming Phone Full Working', 420],
     ['Asus ROG Phone 8pro Android Google Play Global', 500],
     ['Asus ROG Phone 9 5G 16GB 512GB', 700],
     ['ASUS ROG Phone 6 16+512GB Unlocked', 480],

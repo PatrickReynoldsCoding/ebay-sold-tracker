@@ -1,11 +1,11 @@
 {
-  "name": "Asus ROG Phone 8 (16GB, non-Pro)",
+  "name": "Asus ROG Phone 8 (16GB RAM)",
   "query": "asus rog phone 8",
   "categoryId": "9355",
   "requireAll": "",
   "requireAny": "16gb, 16 gb, 16, 512gb, 512 gb",
   "exactCodes": "ROG Phone 8",
-  "exclude": "pro, 12gb, 12 gb, 8gb, 8 gb, 24gb, 24 gb, 18gb, case, cover, charger, adapter, protector, tempered glass, film, lens, strap, board, flex, digitiser, digitizer, replacement, battery, housing, shell, box only, empty box, faulty, spares, repair, repairs, for parts, not working, broken, cracked, locked, read description",
+  "exclude": "12gb, 12 gb, 8gb, 8 gb, 24gb, 24 gb, 1tb, 1 tb, 18gb, case, cover, charger, adapter, protector, tempered glass, film, lens, strap, board, flex, digitiser, digitizer, replacement, battery, housing, shell, box only, empty box, faulty, spares, repair, repairs, for parts, not working, broken, cracked, locked, read description",
   "conditions": [
     "new",
     "used",
