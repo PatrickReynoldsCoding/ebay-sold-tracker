@@ -26,7 +26,7 @@ A **profile** (a "tracked item" in the dashboard) tells the app which eBay listi
 | `minPrice` / `maxPrice` | Strings in £. A floor removes accessories and £1 junk; a ceiling removes bundles. Check against real prices first. |
 | `includePostage` | Add postage to the price. Deal alerts always include it. |
 | `excludeBestOffer` | Drop sold listings marked "best offer accepted" (the real price is unknown). |
-| `dealPrice` / `dealPct` | Alert at or under £ / this % below the average. `dealPrice` wins if both are set. 0 means off. Do not set them unless the owner asks. |
+| `dealPrice` | The alert price in £. **Owner only**: they type it in the box at the top of the profile, which also turns alerts on. Leave it 0 in profiles you write; an update you push never changes an existing profile's alert price or switch. |
 
 ## What makes a profile good
 

@@ -77,12 +77,13 @@ function evaluate(t, ls) {
 }
 
 // ---------- alerts on/off switch (sidebar and profile header) ----------
-const alertsOn = (t) => t.enabled !== false;
+const hasAlertPrice = (t) => +t.dealPrice > 0;
+const alertsOn = (t) => t.enabled !== false && hasAlertPrice(t);
 function alertSwitch(t) {
-  const on = alertsOn(t);
+  const on = alertsOn(t), usable = hasAlertPrice(t);
   return h('button', {
-    class: 'switch', role: 'switch', 'aria-checked': on ? 'true' : 'false',
-    title: on ? 'Deal alerts on. Click to turn off.' : 'Deal alerts off. Click to turn on.',
+    class: 'switch', role: 'switch', 'aria-checked': on ? 'true' : 'false', disabled: !usable,
+    title: !usable ? 'Set an alert price to turn alerts on.' : on ? 'Deal alerts on. Click to turn off.' : 'Deal alerts off. Click to turn on.',
     onclick: async (e) => {
       e.stopPropagation();
       trackers[t.id] = { ...trackers[t.id], enabled: !alertsOn(t) };
@@ -90,6 +91,19 @@ function alertSwitch(t) {
       if (!hasChrome) load();
     },
   }, h('span', { class: 'knob' }));
+}
+
+// The alert price box at the top of a profile. A valid number turns alerts on; clearing it turns them off.
+function alertPriceBox(t) {
+  const input = h('input', { type: 'number', min: '1', step: '1', placeholder: 'e.g. 450', value: hasAlertPrice(t) ? String(t.dealPrice) : '', 'aria-label': 'Alert at or under this price in pounds' });
+  input.addEventListener('change', async () => {
+    const v = Math.round(+input.value * 100) / 100;
+    const valid = input.value.trim() !== '' && Number.isFinite(v) && v > 0;
+    trackers[t.id] = { ...trackers[t.id], dealPrice: valid ? v : 0, enabled: valid };
+    await store.set({ trackers });
+    if (!hasChrome) load();
+  });
+  return h('label', { class: 'alert-price' }, 'Alert at or under £', input);
 }
 
 // ---------- sidebar ----------
@@ -148,7 +162,8 @@ function renderMain() {
   main.replaceChildren(
     h('div', { class: 'head' },
       h('h2', null, t.name),
-      h('label', { class: 'alert-toggle' }, alertSwitch(t), alertsOn(t) ? 'Deal alerts on' : 'Deal alerts off'),
+      h('div', { class: 'alert-bar' }, alertPriceBox(t),
+        h('label', { class: 'alert-toggle' }, alertSwitch(t), alertsOn(t) ? 'Alerts on' : hasAlertPrice(t) ? 'Alerts off' : 'Enter a price to turn on')),
       h('div', { class: 'btns' },
         h('button', { class: 'btn primary', onclick: () => store.openSearch(t) }, 'Find sold listings on eBay'),
         h('button', { class: 'btn', onclick: () => openEditor(t) }, 'Edit rules'),
@@ -393,7 +408,6 @@ function readForm() {
     minPrice: f.minPrice.value, maxPrice: f.maxPrice.value,
     includePostage: f.includePostage.checked, excludeBestOffer: f.excludeBestOffer.checked,
     categoryId: f.categoryId.value.replace(/\D/g, ''),
-    dealPct: +f.dealPct.value || 0, dealPrice: +f.dealPrice.value || 0,
   };
 }
 
@@ -402,7 +416,7 @@ function openEditor(t) {
   document.getElementById('ed-title').textContent = t ? 'Edit rules' : 'Track an item';
   const v = t || { name: '', query: '', exactCodes: '', requireAll: '', exclude: DEFAULT_EXCLUDE, conditions: ['new', 'used', 'refurbished', 'unknown'], minPrice: '', maxPrice: '', includePostage: false, excludeBestOffer: false, categoryId: '' };
   const f = form.elements;
-  for (const k of ['name', 'query', 'exactCodes', 'requireAll', 'requireAny', 'exclude', 'minPrice', 'maxPrice', 'categoryId', 'dealPct', 'dealPrice']) f[k].value = v[k] || '';
+  for (const k of ['name', 'query', 'exactCodes', 'requireAll', 'requireAny', 'exclude', 'minPrice', 'maxPrice', 'categoryId']) f[k].value = v[k] || '';
   f.includePostage.checked = !!v.includePostage;
   f.excludeBestOffer.checked = !!v.excludeBestOffer;
   form.querySelectorAll('[name=cond]').forEach((c) => { c.checked = (v.conditions || []).includes(c.value); });
@@ -536,7 +550,7 @@ document.getElementById('alerts-sync').addEventListener('click', async () => {
     const profiles = await profilesForWorker();
     await SPT_sync.pushProfiles({ url, token, auctionMins }, profiles);
     await store.set({ alertsConfig: { url, token, auctionMins } });
-    const live = profiles.filter((p) => p.enabled !== false && (p.dealPrice > 0 || (p.dealPct > 0 && p.average)));
+    const live = profiles.filter((p) => p.enabled);
     alertsStatus.textContent = `Synced ${profiles.length} item(s). ${live.length} have alerts on.`;
   } catch (e) {
     alertsStatus.textContent = 'Could not sync: ' + e.message;

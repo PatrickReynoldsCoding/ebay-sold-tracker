@@ -11,6 +11,5 @@
   "maxPrice": "450",
   "includePostage": false,
   "excludeBestOffer": false,
-  "dealPrice": 0,
-  "dealPct": 0
+  "dealPrice": 0
 }

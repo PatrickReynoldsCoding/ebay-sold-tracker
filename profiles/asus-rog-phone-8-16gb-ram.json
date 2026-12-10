@@ -16,7 +16,5 @@
   "maxPrice": "1000",
   "includePostage": false,
   "excludeBestOffer": false,
-  "enabled": true,
-  "dealPrice": 0,
-  "dealPct": 0
+  "dealPrice": 0
 }

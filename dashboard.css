@@ -159,3 +159,9 @@ dialog .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .switch[aria-checked="true"] .knob { left: 16px; }
 .switch:focus-visible { outline: 2px solid #2a78d6; outline-offset: 2px; }
 .alert-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-right: auto; }
+
+.alert-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; width: 100%; order: 3; margin: 6px 0 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+.alert-price { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.alert-price input { width: 96px; font: inherit; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: inherit; }
+.switch[disabled] { opacity: .45; cursor: not-allowed; }
+.alert-toggle { margin-right: 0; }

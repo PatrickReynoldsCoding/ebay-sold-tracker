@@ -28,3 +28,13 @@ test('buildProfiles adds the average of counted sales and leaves out overrides',
   assert.equal(p.sales, 3);
   assert.ok(!('overrides' in p));
 });
+
+test('an update from Claude never changes the owner\'s alert price or switch', () => {
+  const trackers = {};
+  mergeProfiles(trackers, [{ name: 'P', query: 'p', dealPrice: 0 }], () => 'a');
+  trackers.a.dealPrice = 450; trackers.a.enabled = true;
+  mergeProfiles(trackers, [{ name: 'P', query: 'p', requireAll: 'z', dealPrice: 0, enabled: false }], () => 'b');
+  assert.equal(trackers.a.dealPrice, 450);
+  assert.equal(trackers.a.enabled, true);
+  assert.equal(trackers.a.requireAll, 'z');
+});
