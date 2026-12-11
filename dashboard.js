@@ -545,6 +545,7 @@ document.getElementById('alerts-sync').addEventListener('click', async () => {
   const token = alertsForm.elements.token.value.trim();
   const auctionMins = Math.max(1, +alertsForm.elements.auctionMins.value || 20);
   if (!url || !token) { alertsStatus.textContent = 'Fill in both fields.'; return; }
+  if (!Object.keys(trackers).length) { alertsStatus.textContent = 'No items here yet. Use “Restore items from Worker” first, so an empty list does not replace the Worker’s.'; return; }
   alertsStatus.textContent = 'Syncing…';
   try {
     const profiles = await profilesForWorker();
@@ -557,6 +558,22 @@ document.getElementById('alerts-sync').addEventListener('click', async () => {
   }
 });
 
+document.getElementById('alerts-restore').addEventListener('click', async () => {
+  const url = alertsForm.elements.url.value.trim().replace(/\/$/, '');
+  const token = alertsForm.elements.token.value.trim();
+  if (!url || !token) { alertsStatus.textContent = 'Fill in both fields.'; return; }
+  alertsStatus.textContent = 'Restoring…';
+  try {
+    const profiles = await SPT_sync.readProfiles({ url, token });
+    if (profiles.length) selected = SPT_sync.mergeProfiles(trackers, profiles, newId);
+    await store.set({ trackers, alertsConfig: { url, token, auctionMins: +alertsForm.elements.auctionMins.value || 20 } });
+    saveUi();
+    if (!hasChrome) load();
+    alertsStatus.textContent = `Restored ${profiles.length} item(s). Sold listings are collected on this machine from eBay pages.`;
+  } catch (e) {
+    alertsStatus.textContent = 'Could not restore: ' + e.message;
+  }
+});
 
 // ---------- import a profile written as JSON (see AGENTS.md) ----------
 const importFile = document.getElementById('import-file');
