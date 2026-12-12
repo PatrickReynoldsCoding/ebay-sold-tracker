@@ -1,0 +1,20 @@
+{
+  "name": "Lenovo Digital Pen 2 (AAAA)",
+  "query": "lenovo digital pen 2",
+  "categoryId": "",
+  "requireAll": "lenovo",
+  "requireAny": "digital pen 2, digital pen2, digital pen ii, GX81J19850, GX81J19851, 4X81H95633, 4X81H95634, 01FR719, 01FR720, 5T71E71665",
+  "exactCodes": "",
+  "exclude": "digital pen 3, pen 3, usi, active pen, base pen, precision pen, slim pen, tab pen, yoga pen, pen plus, integrated pen, pen pro, e-color, rechargeable, rechargable, broonel, compatible, for lenovo ideapad, for lenovo yoga, for lenovo flex, nib, nibs, tip, tips, pen tip, refill, batteries, holder only, pen holder for, sleeve, case, cover, loop, chromebook, job lot, box only, empty box, faulty, spares, repair, for parts, not working, broken, untested",
+  "conditions": [
+    "new",
+    "used",
+    "refurbished",
+    "unknown"
+  ],
+  "minPrice": "6",
+  "maxPrice": "90",
+  "includePostage": false,
+  "excludeBestOffer": false,
+  "dealPrice": 0
+}

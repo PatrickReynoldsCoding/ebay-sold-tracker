@@ -128,3 +128,27 @@ test('Hisense A9 (8GB/256GB) keeps the 256GB phone and drops the 128GB model, TV
     ['Hisense A9 Case Cover 256GB E-Ink Phone', 15],
   ]) assert.ok(!keep(a9, t, p), t);
 });
+
+const pen2 = require('../profiles/lenovo-digital-pen-2.json');
+
+test('Lenovo Digital Pen 2 keeps real pens by name or part code and drops other Lenovo pens, parts and third-party styluses', () => {
+  for (const [t, p] of [
+    ['Lenovo Digital Pen 2 4X81H95633', 24.99],
+    ['Lenovo GX81J19850 Digital Pen 2 Stylus Pen 17.3', 35.95],
+    ['Genuine Lenovo Digital Pen Base 2 ST70S73105 01FR719 brand new with AAA', 18.29],
+    ['Lenovo Digital Pen 2 WITH pen holder', 14.99],
+    ['Lenovo Digital Pen 2 – Precision Stylus for Lenovo Touchscreen Devices', 34.39],
+    ['Lenovo 4X81H95633, Laptop, Lenovo, Grey, Windows 10, FCC Part15 Subpart B ICES00', 46.13],
+    ['Lenovo Grey Digital 4096 Pen for Yoga 7 14IAL7, 7 14ARB7, 7 16IAP7 - 5T71E71665', 60],
+  ]) assert.ok(keep(pen2, t, p), t);
+  for (const [t, p] of [
+    ['Lenovo USI Pen 2 Magnetic Digital Stylus Grey', 14.99],
+    ['Lenovo Precision Pen 2 4X81H95637 Digital Stylus Pen Genuine New Open Box', 49],
+    ['OFFICIAL GENUINE LENOVO DIGITAL PEN 3 ZG38C04479 AES MPP STYLUS GREY 4096', 24.9],
+    ['Lenovo Active Pen 2 Stylus Grey with AAAA Battery & USB Pen Holder New', 31.9],
+    ['Replacement Nibs for Lenovo Active Pen/Active Pen 2/Digital Pen 2 Stylus', 19.68],
+    ['For Lenovo IdeaPad Flex 5 Tablet Digital Pen 2 Stylus Pen Touch Screen', 21.5],
+    ['Broonel Black Fine Point Digital Active Stylus For Lenovo Yoga 7 14 2-in-1', 39.18],
+    ['Lenovo Yoga Pen 2 with Magnetic Pen Case Cosmic Blue - NEW unused', 30.86],
+  ]) assert.ok(!keep(pen2, t, p), t);
+});
