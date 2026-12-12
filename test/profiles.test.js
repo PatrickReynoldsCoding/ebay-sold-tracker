@@ -112,3 +112,19 @@ test('Zenfone 10 (16GB) keeps the 16GB/512GB model and drops 8GB models and othe
     ['Asus Zenfone 10 AI2302 AMOLED Display Touch Digitizer Assembly 512GB', 55],
   ]) assert.ok(!keep(zen, t, p), t);
 });
+
+const a9 = require('../profiles/hisense-a9-8gb-256gb.json');
+
+test('Hisense A9 (8GB/256GB) keeps the 256GB phone and drops the 128GB model, TVs and broken units', () => {
+  for (const [t, p] of [
+    ['Hisense A9 E-Ink Smartphone 8GB RAM 256GB', 250],
+    ['Brand New - Hisense A9 E-Ink Smartphone - 8GB RAM - 256GB ROM', 355],
+  ]) assert.ok(keep(a9, t, p), t);
+  for (const [t, p] of [
+    ['Hisense A9 E-Ink Smartphone 6GB RAM 128GB', 281.5],
+    ['Hisense A9 E-Ink Smartphone - Nearly BRICKED READ DESCRIPTION', 190],
+    ['Hisense 65A9GTUK 65 Inch 4K Ultra HD HDR OLED Smart TV, 120Hz *No Stand*', 599.99],
+    ['Hisense A5 E Ink Display 4G LTE Smartphone Reader Unlocked Mobile Phone 64GB', 104.7],
+    ['Hisense A9 Case Cover 256GB E-Ink Phone', 15],
+  ]) assert.ok(!keep(a9, t, p), t);
+});

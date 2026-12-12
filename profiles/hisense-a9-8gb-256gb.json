@@ -1,0 +1,20 @@
+{
+  "name": "Hisense A9 (8GB/256GB)",
+  "query": "hisense a9",
+  "categoryId": "9355",
+  "requireAll": "hisense",
+  "requireAny": "256gb, 256 gb, 256",
+  "exactCodes": "A9",
+  "exclude": "128gb, 128 gb, 6gb, 6 gb, a9 pro, a5, a7, tv, oled, case, cover, charger, adapter, cable, protector, tempered glass, film, strap, display only, screen only, replacement, battery, housing, shell, box only, empty box, faulty, spares, repair, repairs, for parts, not working, broken, bricked, cracked, locked, read description",
+  "conditions": [
+    "new",
+    "used",
+    "refurbished",
+    "unknown"
+  ],
+  "minPrice": "120",
+  "maxPrice": "600",
+  "includePostage": false,
+  "excludeBestOffer": false,
+  "dealPrice": 0
+}
