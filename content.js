@@ -1,6 +1,6 @@
 // Runs on ebay.co.uk search pages. On a sold-items search it reads the results
 // and shows a small panel to save them to one of your tracked items.
-// It only reads the page you are looking at — it never fetches other pages.
+// It only reads the page in this tab — it never fetches other pages itself.
 (async function () {
   const url = new URL(location.href);
   const isSold = url.searchParams.get('LH_Sold') === '1';
@@ -91,8 +91,12 @@
 
   function setStatus(text, cls) { status.textContent = text; status.className = 'status ' + (cls || ''); }
 
+  const nextPage = () => document.querySelector('a.pagination__next:not([aria-disabled="true"])');
+
+  // Returns whether the page was saved.
   async function doSave() {
-    if (!pick.value) return;
+    if (!pick.value) return false;
+    let saved = false;
     save.disabled = true;
     setStatus('Saving…');
     listings = SPT_parse.parseSoldPage(document);
@@ -101,13 +105,14 @@
       const r = await send({ type: 'save', trackerId: pick.value, listings: usable });
       if (!r.ok) throw new Error(r.error);
       await send({ type: 'linkTab', trackerId: pick.value });
-      const next = document.querySelector('a.pagination__next:not([aria-disabled="true"])');
       setStatus(`Saved to “${r.name}”: ${r.added} new, ${r.updated} already saved. ${r.total} in total.` +
-        (next ? ' Go to the next page to save more.' : ''), 'ok');
+        (nextPage() ? ' Go to the next page to save more.' : ''), 'ok');
+      saved = true;
     } catch (e) {
       setStatus('Could not save: ' + e.message, 'err');
     }
     sync();
+    return saved;
   }
 
   save.addEventListener('click', doSave);
@@ -115,8 +120,13 @@
   root.querySelector('.x').addEventListener('click', () => host.remove());
 
   // Save automatically when this tab was opened from the tracker, or the search matches a tracked item.
-  if (preselect && usable.length) doSave();
+  let result = 'failed';
+  if (preselect && usable.length) result = (await doSave()) ? 'saved' : 'failed';
   else if (!usable.length && listings.length === 0) {
     setStatus('No results found on this page. eBay may have changed its page layout.', 'err');
   }
+  // A check or error page from eBay has no search box, so a group check stops there instead of carrying on.
+  const isResultsPage = !!document.querySelector('#gh-ac, .srp-results');
+  if (!usable.length) result = isResultsPage ? 'empty' : 'blocked';
+  await send({ type: 'pageDone', result, more: !!nextPage() });
 })();

@@ -14,8 +14,8 @@ const card = (id, title, price, date) => `
     <span class="s-card__price">${price}</span>
   </li>`;
 
-function run(url, { trackers, linked = null }) {
-  const dom = new JSDOM(`<body><input id="gh-ac" value=""><ul>
+function run(url, { trackers, linked = null, page }) {
+  const dom = new JSDOM(page || `<body><input id="gh-ac" value=""><ul>
     ${card('356000000001', 'Nintendo Switch HAC-001 Grey', '£120.00', '12 Nov 2026')}
     ${card('356000000002', 'Nintendo Switch HAC-001(-01) Neon', '£160.00', '10 Nov 2026')}
     ${card('356000000003', 'Joy-Con bundle', '£10.00 to £20.00', '9 Nov 2026')}
@@ -76,4 +76,20 @@ test('does nothing on a normal (not sold) search', async () => {
   const { sent } = run('https://www.ebay.co.uk/sch/i.html?_nkw=nintendo+switch+hac-001', { trackers: T });
   await tick();
   assert.equal(sent.length, 0);
+});
+
+test('tells the group check how the page went', async () => {
+  const url = 'https://www.ebay.co.uk/sch/i.html?_nkw=nintendo+switch+hac-001&LH_Sold=1';
+  const resultOf = async (opts, wait) => {
+    const { sent } = run(url, { trackers: T, linked: 't1', ...opts });
+    await wait();
+    return sent.find((m) => m.type === 'pageDone');
+  };
+  const waited = () => new Promise((r) => setTimeout(r, 11000)); // content.js waits up to 10 s for results
+  const [saved, empty, blocked] = await Promise.all([
+    resultOf({}, tick),
+    resultOf({ page: '<body><input id="gh-ac"></body>' }, waited),
+    resultOf({ page: '<body><h1>Pardon our interruption</h1></body>' }, waited),
+  ]);
+  assert.deepEqual([saved.result, empty.result, blocked.result], ['saved', 'empty', 'blocked']);
 });

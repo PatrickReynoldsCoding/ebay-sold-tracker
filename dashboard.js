@@ -10,6 +10,7 @@ const store = hasChrome ? {
   remove: (k) => chrome.storage.local.remove(k),
   onChange: (fn) => chrome.storage.onChanged.addListener((c, area) => area === 'local' && fn()),
   openSearch: (t) => chrome.runtime.sendMessage({ type: 'openSearch', trackerId: t.id, url: searchUrl(t) }),
+  getRun: async () => (await chrome.storage.session.get('run')).run || null,
 } : devStore();
 
 function searchUrl(t) {
@@ -30,6 +31,7 @@ let trackers = {};
 let groups = []; // paths such as "Phones/Gaming" (lib/groups.js)
 let listings = {}; // listings for the selected tracker
 let selected = null;
+let run = null; // the group check that is going, or the last one (background.js)
 const ui = { range: 'all', tab: 'in', q: '', limit: 100, folded: [] };
 try { Object.assign(ui, JSON.parse(localStorage.getItem('spt-ui') || '{}'), { q: '', limit: 100 }); } catch {}
 const saveUi = () => { try { localStorage.setItem('spt-ui', JSON.stringify({ range: ui.range, tab: ui.tab, folded: ui.folded, selected })); } catch {} };
@@ -64,6 +66,7 @@ async function load() {
   const r = await store.get(['trackers', 'groups']);
   trackers = r.trackers || {};
   groups = r.groups || [];
+  run = hasChrome ? await store.getRun() : null;
   if (!selected) { try { selected = JSON.parse(localStorage.getItem('spt-ui') || '{}').selected; } catch {} }
   if (!trackers[selected]) selected = Object.keys(trackers)[0] || null;
   listings = selected ? ((await store.get('L:' + selected))['L:' + selected] || {}) : {};
@@ -137,8 +140,43 @@ function groupRow(g) {
     }, h('span', { class: 'chev', 'aria-hidden': 'true' }, isFolded ? '▸' : '▾'), h('span', { class: 'gtext' }, g.name), h('span', { class: 'chip' }, g.count)),
     h('button', { class: 'gbtn', title: 'New subgroup', 'aria-label': `New subgroup in ${g.name}`, onclick: () => openGroup({ into: g.path }) }, '+'),
     h('button', { class: 'gbtn', title: 'Rename, move or delete', 'aria-label': `Edit group ${g.name}`, onclick: () => openGroup({ from: g.path }) }, '✎')),
+    checkRow(g, isFolded),
     isFolded ? null : h('ul', null, ...g.groups.map(groupRow), ...g.items.map(itemRow),
       g.count || g.groups.length ? null : h('li', { class: 'gempty' }, 'Empty. Drag an item here.')));
+}
+
+// ---------- find sold listings for a whole group ----------
+const itemsIn = (g) => [...g.groups.flatMap(itemsIn), ...g.items];
+const isChecking = () => !!run && (run.state === 'going' || run.state === 'stuck');
+
+function checkText() {
+  const total = run.items.length;
+  if (run.state === 'going') return `Checking ${run.at + 1} of ${total}: ${run.items[run.at].name}`;
+  if (run.state === 'stuck') return `Waiting on ${run.items[run.at].name}. Look at the eBay tab: it may need you.`;
+  if (run.state === 'stopped') return `Stopped. ${run.at} of ${total} checked.`;
+  if (run.empty.length === total) return 'Nothing found for any item. eBay may have changed its page layout.';
+  return [`${total - run.failed.length} of ${total} checked.`,
+    run.empty.length && `Nothing sold: ${run.empty.join(', ')}.`,
+    run.failed.length && `Could not save: ${run.failed.join(', ')}.`,
+    run.more.length && `More pages to open yourself: ${run.more.join(', ')}.`].filter(Boolean).join(' ');
+}
+
+function checkRow(g, isFolded) {
+  const mine = !!run && run.path === g.path;
+  if (!hasChrome || !g.count || (isFolded && !(mine && isChecking()))) return null;
+  const items = itemsIn(g).map((t) => ({ id: t.id, name: t.name, url: searchUrl(t) }));
+  return h('div', { class: 'gcheck' },
+    mine && isChecking()
+      ? h('button', { class: 'btn', onclick: () => chrome.runtime.sendMessage({ type: 'stopRun' }) }, 'Stop')
+      : h('button', { class: 'btn', disabled: isChecking(), onclick: () => chrome.runtime.sendMessage({ type: 'startRun', path: g.path, items }) }, `Find sold listings for all ${g.count}`),
+    mine ? h('p', { role: 'status' }, checkText()) : null);
+}
+if (hasChrome) {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'session' || !changes.run) return;
+    run = changes.run.newValue || null;
+    renderSide();
+  });
 }
 
 function renderSide() {
