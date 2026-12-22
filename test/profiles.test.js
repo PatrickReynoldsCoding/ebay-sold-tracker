@@ -202,12 +202,6 @@ const EINK = [
     ['BOOX Tab Ultra C Pro 128GB tablet', 423.88],
     ['Onyx Boox Tab Ultra 10.3 E Ink Tablet 4GB RAM 128GB Android 11', 362.68],
   ]],
-  ['bigme-b10', [
-    ['Bigme B10 Color EPaper Tablet 10.3Inch EInk Display with Stylus, 8GB RAM 256GB Storage', 450],
-  ], [
-    ['Bigme B1051C 10.3" Colour E-Ink Tablet 6GB/128GB Android 14 Kaleido 3 Global', 297.1],
-    ['3 Pack Matte Screen Protector Glass for Bigme B10 10.3" Anti-Glare', 40.79],
-  ]],
   ['bigme-b1051c', [
     ['Bigme B1051C 10.3" Colour E-Ink Tablet 6GB/128GB Android 14 Kaleido 3 Global', 297.1],
     ['Bigme B1051C--Ultra-thin Color E ink Tablet with Android 14OS', 420],
