@@ -17,6 +17,10 @@ A Chrome extension that saves eBay UK **sold** listings while you browse, keeps 
 2. **Find sold listings on eBay** opens eBay with sold items, 240 per page, newest first. Each results page you open is saved automatically. Click eBay's next-page button to save more.
 3. Back in the dashboard: the chart, monthly averages, and the **Left out** tab, where you can include or exclude any listing by hand. Your choice is kept when you change the rules.
 
+### Groups
+
+**+ New group** makes a group in the sidebar; **+** on a group makes a subgroup inside it. Put items in one by dragging them, or with the **Group** list at the top of an item. **✎** renames, moves or deletes a group. Deleting a group keeps what is in it, one level up.
+
 eBay shows only about the last **90 days** of sold listings. Check again every month or so and the history builds up here.
 
 ## How it gets data

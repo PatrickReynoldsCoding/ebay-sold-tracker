@@ -29,6 +29,16 @@ test('buildProfiles adds the average of counted sales and leaves out overrides',
   assert.ok(!('overrides' in p));
 });
 
+test('a group comes with a new profile, but an update never moves one the owner placed', () => {
+  const trackers = {};
+  mergeProfiles(trackers, [{ name: 'P', query: 'p', group: 'Phones/Gaming' }, { name: 'Q', query: 'q' }], () => 'id' + Object.keys(trackers).length);
+  assert.equal(trackers.id0.group, 'Phones/Gaming');
+  trackers.id0.group = '';
+  mergeProfiles(trackers, [{ name: 'P', query: 'p', group: 'Phones' }, { name: 'Q', query: 'q', group: 'Phones' }], () => 'x');
+  assert.equal(trackers.id0.group, '');
+  assert.equal(trackers.id1.group, 'Phones');
+});
+
 test('an update from Claude never changes the owner\'s alert price or switch', () => {
   const trackers = {};
   mergeProfiles(trackers, [{ name: 'P', query: 'p', dealPrice: 0 }], () => 'a');

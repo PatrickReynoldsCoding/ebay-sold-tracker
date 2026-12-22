@@ -57,6 +57,15 @@ test('auto-saves to the tracker that opened the tab even if the search words dif
   assert.equal(sent.find((m) => m.type === 'save').trackerId, 't1');
 });
 
+test('the item list has a heading for each group', async () => {
+  const trackers = { ...T, t2: { id: 't2', name: 'ROG', query: 'rog', group: 'Phones/Gaming' } };
+  const { dom } = run('https://www.ebay.co.uk/sch/i.html?_nkw=xbox&LH_Sold=1', { trackers });
+  await tick();
+  const pick = dom.window.document.documentElement.lastChild.shadowRoot.getElementById('pick');
+  assert.deepEqual([...pick.options].map((o) => o.value), ['', 't1', 't2']);
+  assert.equal(pick.querySelector('optgroup').label, 'Phones › Gaming');
+});
+
 test('waits for a choice when nothing matches', async () => {
   const { sent } = run('https://www.ebay.co.uk/sch/i.html?_nkw=xbox&LH_Sold=1', { trackers: T });
   await tick();

@@ -1,5 +1,6 @@
 /* Dashboard: tracked items, matching rules, review list and the sold-price chart. */
 const M = self.SPT_match;
+const G = self.SPT_groups;
 
 // ---------- storage (chrome.storage in the extension; localStorage demo when opened as a plain file) ----------
 const hasChrome = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
@@ -26,11 +27,12 @@ const DEFAULT_EXCLUDE = 'box only, empty box, faulty, spares, repair, repairs, f
 
 // ---------- state ----------
 let trackers = {};
+let groups = []; // paths such as "Phones/Gaming" (lib/groups.js)
 let listings = {}; // listings for the selected tracker
 let selected = null;
-const ui = { range: 'all', tab: 'in', q: '', limit: 100 };
+const ui = { range: 'all', tab: 'in', q: '', limit: 100, folded: [] };
 try { Object.assign(ui, JSON.parse(localStorage.getItem('spt-ui') || '{}'), { q: '', limit: 100 }); } catch {}
-const saveUi = () => { try { localStorage.setItem('spt-ui', JSON.stringify({ range: ui.range, tab: ui.tab, selected })); } catch {} };
+const saveUi = () => { try { localStorage.setItem('spt-ui', JSON.stringify({ range: ui.range, tab: ui.tab, folded: ui.folded, selected })); } catch {} };
 
 // ---------- helpers ----------
 function h(tag, attrs, ...kids) {
@@ -59,8 +61,9 @@ const newId = () => Math.random().toString(36).slice(2, 10);
 
 // ---------- loading ----------
 async function load() {
-  const r = await store.get('trackers');
+  const r = await store.get(['trackers', 'groups']);
   trackers = r.trackers || {};
+  groups = r.groups || [];
   if (!selected) { try { selected = JSON.parse(localStorage.getItem('spt-ui') || '{}').selected; } catch {} }
   if (!trackers[selected]) selected = Object.keys(trackers)[0] || null;
   listings = selected ? ((await store.get('L:' + selected))['L:' + selected] || {}) : {};
@@ -107,15 +110,151 @@ function alertPriceBox(t) {
 }
 
 // ---------- sidebar ----------
-function renderSide() {
-  const ul = document.getElementById('trackers');
-  ul.replaceChildren(...Object.values(trackers).sort((a, b) => a.name.localeCompare(b.name)).map((t) =>
-    h('li', { class: 'tr' }, h('button', {
-      'aria-current': t.id === selected ? 'true' : 'false',
-      onclick: async () => { selected = t.id; ui.q = ''; ui.limit = 100; saveUi(); await load(); },
-    }, t.name, h('span', { class: 'sub' }, t.lastChecked ? 'Checked ' + fmtDate(t.lastChecked.slice(0, 10)) : 'Not checked yet')),
-      alertSwitch(t))));
+function itemRow(t) {
+  return h('li', {
+    class: 'tr', draggable: 'true',
+    ondragstart: (e) => { e.stopPropagation(); startDrag(e, { item: t.id }); },
+    ondragend: endDrag,
+  }, h('button', {
+    'aria-current': t.id === selected ? 'true' : 'false',
+    onclick: async () => { selected = t.id; ui.q = ''; ui.limit = 100; saveUi(); await load(); },
+  }, t.name, h('span', { class: 'sub' }, t.lastChecked ? 'Checked ' + fmtDate(t.lastChecked.slice(0, 10)) : 'Not checked yet')),
+  alertSwitch(t));
 }
+
+function groupRow(g) {
+  const isFolded = ui.folded.includes(g.path);
+  const holdsSelected = isFolded && trackers[selected] && G.isInside(G.clean(trackers[selected].group), g.path);
+  return h('li', { class: 'group', ...dropTarget(g.path) },
+    h('div', {
+      class: 'ghead', draggable: 'true', 'data-group': g.path,
+      ondragstart: (e) => { e.stopPropagation(); startDrag(e, { group: g.path }); },
+      ondragend: endDrag,
+    },
+    h('button', {
+      class: 'gname' + (holdsSelected ? ' has-selected' : ''), 'aria-expanded': String(!isFolded),
+      onclick: () => { setFolded(g.path, !isFolded); renderSide(); },
+    }, h('span', { class: 'chev', 'aria-hidden': 'true' }, isFolded ? '▸' : '▾'), h('span', { class: 'gtext' }, g.name), h('span', { class: 'chip' }, g.count)),
+    h('button', { class: 'gbtn', title: 'New subgroup', 'aria-label': `New subgroup in ${g.name}`, onclick: () => openGroup({ into: g.path }) }, '+'),
+    h('button', { class: 'gbtn', title: 'Rename, move or delete', 'aria-label': `Edit group ${g.name}`, onclick: () => openGroup({ from: g.path }) }, '✎')),
+    isFolded ? null : h('ul', null, ...g.groups.map(groupRow), ...g.items.map(itemRow),
+      g.count || g.groups.length ? null : h('li', { class: 'gempty' }, 'Empty. Drag an item here.')));
+}
+
+function renderSide() {
+  const top = G.tree(groups, trackers);
+  document.getElementById('trackers').replaceChildren(...top.groups.map(groupRow), ...top.items.map(itemRow));
+}
+
+function setFolded(path, fold) {
+  ui.folded = ui.folded.filter((p) => p !== path);
+  if (fold) ui.folded.push(path);
+  saveUi();
+}
+
+// ---------- groups ----------
+async function saveGroups(next) {
+  ({ groups, trackers } = next);
+  await store.set({ groups, trackers });
+  if (!hasChrome) load();
+}
+
+const moveItem = (id, path) => saveGroups({ groups: G.all([...groups, path], trackers), trackers: { ...trackers, [id]: { ...trackers[id], group: path } } });
+
+// Drag an item or a group onto a group; onto the empty part of the list means out of every group.
+let dragged = null;
+function startDrag(e, what) {
+  dragged = what;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', what.group || trackers[what.item].name);
+  document.getElementById('trackers').classList.add('dragging');
+}
+function endDrag() {
+  dragged = null;
+  document.getElementById('trackers').classList.remove('dragging');
+  document.querySelectorAll('.drop').forEach((el) => el.classList.remove('drop'));
+}
+function canDrop(path) {
+  if (!dragged) return false;
+  if (dragged.item) return G.clean(trackers[dragged.item].group) !== path;
+  return G.parent(dragged.group) !== path && !G.problem(groups, trackers, G.leaf(dragged.group), path, dragged.group);
+}
+async function dropInto(path) {
+  const what = dragged;
+  endDrag();
+  if (path) setFolded(path, false);
+  if (what.item) await moveItem(what.item, path);
+  else await saveGroups(G.move(groups, trackers, what.group, G.join(path, G.leaf(what.group))));
+}
+const dropTarget = (path) => ({
+  ondragover: (e) => { e.stopPropagation(); if (canDrop(path)) { e.preventDefault(); e.currentTarget.classList.add('drop'); } },
+  ondragleave: (e) => e.currentTarget.classList.remove('drop'),
+  ondrop: (e) => { e.stopPropagation(); if (canDrop(path)) { e.preventDefault(); dropInto(path); } },
+});
+for (const [on, fn] of Object.entries(dropTarget(''))) document.getElementById('trackers').addEventListener(on.slice(2), fn);
+
+const NEW_GROUP = '/new';
+const indented = (path) => '\u2003'.repeat(path.split('/').length - 1) + G.leaf(path);
+function fillGroups(select, value, { none = 'No group', without, canAdd } = {}) {
+  select.replaceChildren(
+    h('option', { value: '' }, none),
+    ...G.all(value ? [...groups, value] : groups, trackers).filter((p) => !without || !G.isInside(p, without)).map((p) => h('option', { value: p }, indented(p))),
+    canAdd ? h('option', { value: NEW_GROUP }, '+ New group…') : '');
+  select.value = value;
+}
+
+// A list of groups that can also make one. `onPick` gets the group's path.
+function wireGroupPicker(select, current, onPick) {
+  fillGroups(select, current, { canAdd: true });
+  select.onchange = () => {
+    if (select.value !== NEW_GROUP) { current = select.value; onPick(current); return; }
+    select.value = current;
+    openGroup({ into: current, onMade: (path) => { current = path; fillGroups(select, path, { canAdd: true }); onPick(path); } });
+  };
+  return select;
+}
+
+const groupDlg = document.getElementById('group-dlg');
+const groupForm = document.getElementById('group-form');
+const groupError = document.getElementById('group-error');
+let groupEdit = {};
+
+// One dialog to make a group (`into`: the group it starts in) or to rename, move or delete one (`from`).
+function openGroup({ from = '', into = from ? G.parent(from) : '', onMade }) {
+  groupEdit = { from, onMade };
+  document.getElementById('group-title').textContent = from ? 'Edit group' : into ? 'New subgroup' : 'New group';
+  document.getElementById('group-delete').hidden = !from;
+  groupError.hidden = true;
+  groupForm.elements.name.value = from ? G.leaf(from) : '';
+  fillGroups(groupForm.elements.into, into, { none: 'Top level', without: from });
+  groupDlg.showModal();
+  groupForm.elements.name.select();
+}
+
+groupForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const { from, onMade } = groupEdit;
+  const name = groupForm.elements.name.value, into = groupForm.elements.into.value;
+  const wrong = G.problem(groups, trackers, name, into, from);
+  groupError.textContent = wrong || '';
+  groupError.hidden = !wrong;
+  if (wrong) return;
+  const path = G.join(into, name);
+  if (into) setFolded(into, false);
+  if (from) ui.folded = ui.folded.map((p) => (G.isInside(p, from) ? path + p.slice(from.length) : p));
+  saveUi();
+  groupDlg.close();
+  await saveGroups(from ? G.move(groups, trackers, from, path) : { groups: G.all([...groups, path], trackers), trackers });
+  if (onMade) onMade(path);
+});
+document.getElementById('group-cancel').addEventListener('click', () => groupDlg.close());
+document.getElementById('group-delete').addEventListener('click', async () => {
+  const { from } = groupEdit;
+  if (!confirm(`Delete the group “${G.leaf(from)}”? Everything in it is kept and moves one level up.`)) return;
+  groupDlg.close();
+  await saveGroups(G.remove(groups, trackers, from));
+});
+document.getElementById('new-group').addEventListener('click', () => openGroup({}));
 
 // ---------- main ----------
 function renderMain() {
@@ -163,7 +302,8 @@ function renderMain() {
     h('div', { class: 'head' },
       h('h2', null, t.name),
       h('div', { class: 'alert-bar' }, alertPriceBox(t),
-        h('label', { class: 'alert-toggle' }, alertSwitch(t), alertsOn(t) ? 'Alerts on' : hasAlertPrice(t) ? 'Alerts off' : 'Enter a price to turn on')),
+        h('label', { class: 'alert-toggle' }, alertSwitch(t), alertsOn(t) ? 'Alerts on' : hasAlertPrice(t) ? 'Alerts off' : 'Enter a price to turn on'),
+        h('label', { class: 'group-pick' }, 'Group', wireGroupPicker(h('select'), G.clean(t.group), (path) => moveItem(t.id, path)))),
       h('div', { class: 'btns' },
         h('button', { class: 'btn primary', onclick: () => store.openSearch(t) }, 'Find sold listings on eBay'),
         h('button', { class: 'btn', onclick: () => openEditor(t) }, 'Edit rules'),
@@ -407,7 +547,7 @@ function readForm() {
     conditions: [...form.querySelectorAll('[name=cond]:checked')].map((x) => x.value),
     minPrice: f.minPrice.value, maxPrice: f.maxPrice.value,
     includePostage: f.includePostage.checked, excludeBestOffer: f.excludeBestOffer.checked,
-    categoryId: f.categoryId.value.replace(/\D/g, ''),
+    categoryId: f.categoryId.value.replace(/\D/g, ''), group: f.group.value,
   };
 }
 
@@ -417,6 +557,8 @@ function openEditor(t) {
   const v = t || { name: '', query: '', exactCodes: '', requireAll: '', exclude: DEFAULT_EXCLUDE, conditions: ['new', 'used', 'refurbished', 'unknown'], minPrice: '', maxPrice: '', includePostage: false, excludeBestOffer: false, categoryId: '' };
   const f = form.elements;
   for (const k of ['name', 'query', 'exactCodes', 'requireAll', 'requireAny', 'exclude', 'minPrice', 'maxPrice', 'categoryId']) f[k].value = v[k] || '';
+  const here = trackers[selected]; // a new item starts in the group of the one on screen
+  wireGroupPicker(f.group, G.clean(t ? t.group : here && here.group), () => {});
   f.includePostage.checked = !!v.includePostage;
   f.excludeBestOffer.checked = !!v.excludeBestOffer;
   form.querySelectorAll('[name=cond]').forEach((c) => { c.checked = (v.conditions || []).includes(c.value); });
@@ -445,7 +587,8 @@ dlg.addEventListener('close', async () => {
     trackers[id] = { id, overrides: {}, created: new Date().toISOString(), ...v };
     selected = id; saveUi();
   }
-  await store.set({ trackers });
+  groups = G.all(groups, trackers);
+  await store.set({ groups, trackers });
   if (!hasChrome) load();
 });
 

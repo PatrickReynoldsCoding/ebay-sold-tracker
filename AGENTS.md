@@ -17,6 +17,7 @@ A **profile** (a "tracked item" in the dashboard) tells the app which eBay listi
 | Field | Meaning |
 |---|---|
 | `name` | Shown in the dashboard and alerts. Unique. |
+| `group` | Optional. The dashboard group, with `/` for subgroups: `Phones/Gaming`. Use a group the owner already has, spelled the same (`/profiles` shows them). Used only while the item has never been put in a group: a push never moves one the owner placed. |
 | `query` | The eBay search words. Keep them simple and spelled correctly (a typo makes eBay return unrelated "fewer words" results). |
 | `categoryId` | eBay category number. Very effective: it removes whole classes of junk. Mobile phones are `9355`. Find one by looking at a listing's category in the Browse API (`categories[].categoryId`). |
 | `exactCodes` | Model codes that must appear on their own, e.g. `HAC-001`. Rejects glued versions (`HAC-001A`, `HAC-001-01`). Use for products with revision codes. |
@@ -40,7 +41,7 @@ A **profile** (a "tracked item" in the dashboard) tells the app which eBay listi
 
 ## Reference
 
-- Matching logic: `lib/match.js` (`autoMatch`). Parsing sold pages: `lib/parse.js`. Hourly deal Worker: `worker/`.
+- Matching logic: `lib/match.js` (`autoMatch`). Groups: `lib/groups.js`. Parsing sold pages: `lib/parse.js`. Hourly deal Worker: `worker/`.
 - Worked example: `profiles/mudita-kompakt.json` with `test/profiles.test.js`.
 - eBay API keys are in `~/.config/ebay-sold-tracker/credentials.env`. Never copy them into the repo, a commit or chat.
 - Deal alerts are Buy It Now at or under the limit, auctions at or under it that end within the owner's chosen minutes, and a separate "Offer" alert for Best Offer listings priced above the limit but at or under the average.

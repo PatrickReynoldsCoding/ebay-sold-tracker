@@ -15,6 +15,7 @@
   <div class="layout">
     <nav class="side">
       <button class="btn primary wide" id="new">+ Track a new item</button>
+      <button class="btn wide" id="new-group">+ New group</button>
       <ul id="trackers" class="trackers"></ul>
       <button class="btn wide" id="import">Import profile (JSON)…</button>
       <input type="file" id="import-file" accept="application/json,.json" hidden>
@@ -30,6 +31,9 @@
 
       <label>Name <span class="muted">(only for you)</span>
         <input name="name" required placeholder="Nintendo Switch HAC-001 (original)"></label>
+
+      <label>Group
+        <select name="group"></select></label>
 
       <label>eBay search words
         <input name="query" required placeholder="nintendo switch hac-001">
@@ -81,6 +85,20 @@
     </form>
   </dialog>
 
+  <dialog id="group-dlg">
+    <form method="dialog" id="group-form">
+      <h2 id="group-title">New group</h2>
+      <label>Name <input name="name" autocomplete="off" placeholder="Phones"></label>
+      <label>Inside <select name="into"></select></label>
+      <p class="error" id="group-error" role="alert" hidden></p>
+      <div class="actions">
+        <button class="btn danger" value="delete" id="group-delete" type="button">Delete group</button>
+        <button class="btn" value="cancel" type="button" id="group-cancel">Cancel</button>
+        <button class="btn primary" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="alerts-dlg">
     <form method="dialog" id="alerts-form">
       <h2>Deal alerts</h2>
@@ -101,6 +119,7 @@
 
   <script src="lib/match.js"></script>
   <script src="lib/sync.js"></script>
+  <script src="lib/groups.js"></script>
   <script src="dashboard.js"></script>
 </body>
 </html>

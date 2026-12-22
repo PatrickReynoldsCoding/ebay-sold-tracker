@@ -73,10 +73,16 @@
   const none = document.createElement('option');
   none.value = ''; none.textContent = list.length ? 'Choose a tracked item…' : 'No tracked items yet: add one in the dashboard';
   pick.appendChild(none);
-  for (const t of list) {
-    const o = document.createElement('option');
-    o.value = t.id; o.textContent = t.name;
-    pick.appendChild(o);
+  // Items in no group first, then each group with its own heading ("Phones › Gaming").
+  const groupOf = (t) => (t.group || '').split('/').join(' › ');
+  for (const name of [...new Set(list.map(groupOf))].sort((a, b) => a.localeCompare(b))) {
+    let into = pick;
+    if (name) { into = document.createElement('optgroup'); into.label = name; pick.appendChild(into); }
+    for (const t of list.filter((x) => groupOf(x) === name)) {
+      const o = document.createElement('option');
+      o.value = t.id; o.textContent = t.name;
+      into.appendChild(o);
+    }
   }
   pick.value = preselect;
   const sync = () => { save.disabled = !pick.value || !usable.length; };
