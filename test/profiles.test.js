@@ -152,3 +152,115 @@ test('Lenovo Digital Pen 2 keeps real pens by name or part code and drops other 
     ['Lenovo Yoga Pen 2 with Magnetic Pen Case Cosmic Blue - NEW unused', 30.86],
   ]) assert.ok(!keep(pen2, t, p), t);
 });
+
+// Colour e-ink tablets, 10 inch and up: [profile file, titles to keep, titles to drop].
+const EINK = [
+  ['boox-note-air6-c', [
+    ['BOOX Tablet 10.3" Note Air6 C 6GB 64GB E Ink Tablet Color ePaper Digital RRP£549', 465],
+    ['BOOX Tablet Note Air 6c 6GB RAM, 64GB Storage, E Ink Color + Folio', 516.7],
+  ], [
+    ['Onyx - Boox 10.3 Note Air6 C Keyboard Cover Case - Aperol AC-HSV NEW', 145.69],
+    ['Case for 10.3" Boox Note Air6 C/Note Air 5 C / 4C, (Cloth Cloth Bark Blue', 47.79],
+  ]],
+  ['boox-note-air5-c', [
+    ['BOOX Note Air5 C 10.3in Tablet 64GB Wi‑Fi ePaper Tablet Black with Case Bundle', 414.7],
+    ['Onyx Boox Note Air 5C 10.3" Colour E-Ink Tablet 64GB Bundle + Official Tan Case', 423.88],
+  ], [
+    ['BOOX Note Air5 C Magnetic Keyboard Cover Folio Case Folding Stand English', 79.99],
+    ['BOOX Note Air 4C', 435.1],
+  ]],
+  ['boox-note-air4-c', [
+    ['BOOX Note Air 4C', 435.1],
+    ['BOOX Air Note 4C 10.3 Tablet eReader with Stylus Pen, Black', 333.1],
+    ['BOOX Note Air 4C Tablet and Original BOOX Magnetic case', 465.7],
+  ], [
+    ['Protective Case for Boox Note Air4 C   (2024)/ Air3 C/ Air3 B/W   (2023)', 10.61],
+    ['BOOX Note Air5 C 10.3in Tablet 64GB', 414.7],
+  ]],
+  ['boox-note-air3-c', [
+    ['Onyx Boox Note Air3 C 10.3" Colour E-Ink Tablet', 310],
+  ], [
+    ['Onyx Boox Note Air3 10.3" E-Ink Tablet', 300],
+    ['with Pen Holder e-Reader Cover for Boox GO/Palma/Note Air 3 C/X3 Pro', 6.81],
+  ]],
+  ['boox-tab-x-c', [
+    ['BOOX Tablet Tab X C 13.3" E Ink Tablet Color ePaper 6G 128G E Ink Notebook', 579.99],
+  ], [
+    ['Boox Tab X 13.3" E-Ink E-Reader 128GB 6GB Ram Android 11 128GB Black', 465.7],
+    ['BOOX Tab X C spare InkSpire Active Stylus Magnetic Pen', 37.1],
+    ['ONYX BOOX Pogo-Pin Keyboard Cover w/ Trackpad for Note Max & Tab X C', 139.64],
+  ]],
+  ['boox-tab-ultra-c-pro', [
+    ['BOOX Tab Ultra C Pro 10.3in Android Tablet 128GB  with keyboard cover bundle', 516.7],
+    ['BOOX Tab C Pro 10.3" ePaper Tablet - With Case & Keyboard - Bundle 599', 555],
+  ], [
+    ['Onyx Boox Tab Ultra C (Tab10C) Colour E-Ink Tablet Bundle + LAMY EMR Pen + Case', 363.7],
+  ]],
+  ['boox-tab-ultra-c', [
+    ['Onyx Boox Tab Ultra C (Tab10C) Colour E-Ink Tablet Bundle + LAMY EMR Pen + Case', 363.7],
+  ], [
+    ['BOOX Tab Ultra C Pro 128GB tablet', 423.88],
+    ['Onyx Boox Tab Ultra 10.3 E Ink Tablet 4GB RAM 128GB Android 11', 362.68],
+  ]],
+  ['bigme-b10', [
+    ['Bigme B10 Color EPaper Tablet 10.3Inch EInk Display with Stylus, 8GB RAM 256GB Storage', 450],
+  ], [
+    ['Bigme B1051C 10.3" Colour E-Ink Tablet 6GB/128GB Android 14 Kaleido 3 Global', 297.1],
+    ['3 Pack Matte Screen Protector Glass for Bigme B10 10.3" Anti-Glare', 40.79],
+  ]],
+  ['bigme-b1051c', [
+    ['Bigme B1051C 10.3" Colour E-Ink Tablet 6GB/128GB Android 14 Kaleido 3 Global', 297.1],
+    ['Bigme B1051C--Ultra-thin Color E ink Tablet with Android 14OS', 420],
+  ], [
+    ['Bigme B1051 Ultra 10.3  Kaleido 3 Color E-ink tablet Android 14 Stylus Keyboard', 516.7],
+    ['Bigme B1051 Black and White E ink Smart Tablet / Ereader', 444],
+  ]],
+  ['bigme-inknotex-color', [
+    ['Bigme inkNoteX Color 10.3 Inch Kaleido 3 Android 13 6+128GB', 400],
+  ], [
+    ['Bigme inkNote Color 10.3 E-Paper Tablet', 300],
+    ['Screen Protector for Bigme inkNote X Color Privacy Filter 4-Way Protection dipos', 51.93],
+  ]],
+  ['bigme-inknote-color-plus', [
+    ['Bigme inkNote Color+ 10.3 Kaleido 3 E-Ink Tablet', 350],
+  ], [
+    ['Bigme inkNoteX Color 10.3 Inch Kaleido 3', 400],
+  ]],
+  ['bigme-inknote-color', [
+    ['Bigme inkNote Color 10.3 E-Paper Tablet', 300],
+  ], [
+    ['Bigme inkNote Color+ 10.3 Kaleido 3 E-Ink Tablet', 350],
+    ['USB to USB-C Cable Lead For Bigme inkNote Color E-Paper Tablet Fast Charger', 5.79],
+  ]],
+  ['pocketbook-color-note', [
+    ['PocketBook Color Note Stormy Sea (Open Box)', 389],
+  ], [
+    ['Flexible Soft TPU Clear Case Shock Absorbing For PocketBook Color Note 10.3 Inch', 16.51],
+  ]],
+  ['pocketbook-inkpad-eo', [
+    ['PocketBook InkPad Eo, colour & supports apps!', 300],
+  ], [
+    ['PocketBook InkPad Color 3 7.8" E-Reader', 220],
+    ['Case for PocketBook InkPad Eo 10.3" Shockproof Cover Anti Drop Protective Shell', 27.06],
+  ]],
+  ['penstar-enote-pro', [
+    ['Penstar eNote Pro 10.3" Color E-Ink Paper Tablet', 400],
+  ], [
+    ['Penstar eNote 2 10.3 Paper Tablet', 300],
+    ['MINGFENG Protective case Silicone Cover Fro Penstar eNote/eNote2 10.3 Black', 14.95],
+  ]],
+  ['reinkstone-r1', [
+    ['Reinkstone R1 10.1 Color E-Paper Tablet Android 11', 250],
+  ], [
+    ['Reinkstone R1 tablet faulty screen', 200],
+  ]],
+];
+
+for (const [file, kept, dropped] of EINK) {
+  const p = require(`../profiles/${file}.json`);
+  test(`${p.name} keeps the tablet and drops other models and accessories`, () => {
+    assert.equal(p.group, 'eink tablets');
+    for (const [t, price] of kept) assert.ok(keep(p, t, price), t);
+    for (const [t, price] of dropped) assert.ok(!keep(p, t, price), t);
+  });
+}

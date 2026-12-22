@@ -1,0 +1,21 @@
+{
+  "name": "PocketBook InkPad Eo",
+  "group": "eink tablets",
+  "query": "pocketbook inkpad eo",
+  "categoryId": "",
+  "requireAll": "pocketbook",
+  "requireAny": "inkpad eo, ink pad eo",
+  "exactCodes": "",
+  "exclude": "case for, cover for, sleeve for, protector for, stylus for, pen for, for boox, for onyx, for bigme, for pocketbook, for penstar, compatible with, compatible for, case only, cover only, keyboard only, pen only, stylus only, box only, empty box, faulty, spares, repair, repairs, for parts, not working, broken, cracked, screen only, motherboard, read description",
+  "conditions": [
+    "new",
+    "used",
+    "refurbished",
+    "unknown"
+  ],
+  "minPrice": "150",
+  "maxPrice": "1000",
+  "includePostage": false,
+  "excludeBestOffer": false,
+  "dealPrice": 0
+}

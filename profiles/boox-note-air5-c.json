@@ -1,0 +1,21 @@
+{
+  "name": "Boox Note Air5 C",
+  "group": "eink tablets",
+  "query": "boox note air 5 c",
+  "categoryId": "",
+  "requireAll": "boox",
+  "requireAny": "note air5 c, note air 5 c, note air 5c, note air5c, note air 5 color, note air 5 colour, note air5 color, note air5 colour, air note 5c, air note 5 c",
+  "exactCodes": "",
+  "exclude": "air3 c, air 3 c, air 3c, air3c, air4 c, air 4 c, air 4c, air4c, air6 c, air 6 c, air 6c, air6c, case for, cover for, sleeve for, protector for, stylus for, pen for, for boox, for onyx, for bigme, for pocketbook, for penstar, compatible with, compatible for, case only, cover only, keyboard only, pen only, stylus only, box only, empty box, faulty, spares, repair, repairs, for parts, not working, broken, cracked, screen only, motherboard, read description",
+  "conditions": [
+    "new",
+    "used",
+    "refurbished",
+    "unknown"
+  ],
+  "minPrice": "150",
+  "maxPrice": "1000",
+  "includePostage": false,
+  "excludeBestOffer": false,
+  "dealPrice": 0
+}

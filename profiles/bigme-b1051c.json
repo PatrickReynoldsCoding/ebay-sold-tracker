@@ -1,0 +1,21 @@
+{
+  "name": "Bigme B1051C",
+  "group": "eink tablets",
+  "query": "bigme b1051c",
+  "categoryId": "",
+  "requireAll": "bigme",
+  "requireAny": "b1051c, b1051 c",
+  "exactCodes": "",
+  "exclude": "b1051 ultra, black and white, case for, cover for, sleeve for, protector for, stylus for, pen for, for boox, for onyx, for bigme, for pocketbook, for penstar, compatible with, compatible for, case only, cover only, keyboard only, pen only, stylus only, box only, empty box, faulty, spares, repair, repairs, for parts, not working, broken, cracked, screen only, motherboard, read description",
+  "conditions": [
+    "new",
+    "used",
+    "refurbished",
+    "unknown"
+  ],
+  "minPrice": "150",
+  "maxPrice": "1000",
+  "includePostage": false,
+  "excludeBestOffer": false,
+  "dealPrice": 0
+}
