@@ -30,6 +30,7 @@ const DEFAULT_EXCLUDE = 'box only, empty box, faulty, spares, repair, repairs, f
 let trackers = {};
 let groups = []; // paths such as "Phones/Gaming" (lib/groups.js)
 let listings = {}; // listings for the selected tracker
+let allListings = {}; // every tracker's listings, by storage key ('L:' + id)
 let selected = null;
 let run = null; // the group check that is going, or the last one (background.js)
 const ui = { range: 'all', tab: 'in', q: '', limit: 100, folded: [] };
@@ -69,7 +70,8 @@ async function load() {
   run = hasChrome ? await store.getRun() : null;
   if (!selected) { try { selected = JSON.parse(localStorage.getItem('spt-ui') || '{}').selected; } catch {} }
   if (!trackers[selected]) selected = Object.keys(trackers)[0] || null;
-  listings = selected ? ((await store.get('L:' + selected))['L:' + selected] || {}) : {};
+  allListings = await store.get(Object.keys(trackers).map((id) => 'L:' + id));
+  listings = allListings['L:' + selected] || {};
   render();
 }
 
@@ -81,6 +83,18 @@ function render() {
 function evaluate(t, ls) {
   return Object.values(ls).map((l) => ({ l, d: M.decide(l, t) }));
 }
+
+// Counted sales inside the chosen time range, oldest first.
+function salesInRange(evaluated) {
+  const cutoff = ui.range === 'all' ? null : (() => {
+    const d = new Date(); d.setUTCMonth(d.getUTCMonth() - +ui.range); return d.toISOString().slice(0, 10);
+  })();
+  return evaluated
+    .filter((x) => x.d.included && (!cutoff || x.l.soldDate >= cutoff))
+    .map((x) => ({ ...x.l, price: x.d.price }))
+    .sort((a, b) => a.soldDate.localeCompare(b.soldDate));
+}
+const average = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 // ---------- alerts on/off switch (sidebar and profile header) ----------
 const hasAlertPrice = (t) => +t.dealPrice > 0;
@@ -113,6 +127,13 @@ function alertPriceBox(t) {
 }
 
 // ---------- sidebar ----------
+// Same sales and time range as the price tiles, so the two always agree.
+function priceText(t) {
+  const prices = salesInRange(evaluate(t, allListings['L:' + t.id] || {})).map((s) => s.price);
+  if (prices.length) return `Avg ${gbp0(average(prices))} · Median ${gbp0(M.median(prices))}`;
+  return t.lastChecked ? 'No sales' : 'Not checked yet';
+}
+
 function itemRow(t) {
   return h('li', {
     class: 'tr', draggable: 'true',
@@ -121,7 +142,7 @@ function itemRow(t) {
   }, h('button', {
     'aria-current': t.id === selected ? 'true' : 'false',
     onclick: async () => { selected = t.id; ui.q = ''; ui.limit = 100; saveUi(); await load(); },
-  }, t.name, h('span', { class: 'sub' }, t.lastChecked ? 'Checked ' + fmtDate(t.lastChecked.slice(0, 10)) : 'Not checked yet')),
+  }, t.name, h('span', { class: 'sub' }, priceText(t))),
   alertSwitch(t));
 }
 
@@ -312,13 +333,7 @@ function renderMain() {
 
   const all = evaluate(t, listings);
   const included = all.filter((x) => x.d.included);
-  const cutoff = ui.range === 'all' ? null : (() => {
-    const d = new Date(); d.setUTCMonth(d.getUTCMonth() - +ui.range); return d.toISOString().slice(0, 10);
-  })();
-  const sales = included
-    .filter((x) => !cutoff || x.l.soldDate >= cutoff)
-    .map((x) => ({ ...x.l, price: x.d.price }))
-    .sort((a, b) => a.soldDate.localeCompare(b.soldDate));
+  const sales = salesInRange(all);
   const months = M.monthly(sales);
 
   const ruleChips = [];
@@ -333,7 +348,7 @@ function renderMain() {
 
   const latest = months[months.length - 1];
   const prices = sales.map((s) => s.price);
-  const avg = prices.length ? prices.reduce((a, b) => a + b, 0) / prices.length : null;
+  const avg = average(prices);
   const bestOfferIn = included.filter((x) => x.l.bestOffer).length;
 
   main.replaceChildren(
@@ -368,7 +383,7 @@ function renderMain() {
           h('span', null, h('i', { class: 'line' }), 'Monthly average')),
         h('div', { class: 'seg', role: 'group', 'aria-label': 'Time range' },
           ...[['3', '3 months'], ['6', '6 months'], ['12', '12 months'], ['all', 'All']].map(([v, label]) =>
-            h('button', { 'aria-pressed': String(ui.range === v), onclick: () => { ui.range = v; saveUi(); renderMain(); } }, label)))),
+            h('button', { 'aria-pressed': String(ui.range === v), onclick: () => { ui.range = v; saveUi(); render(); } }, label)))),
       sales.length ? chart(sales, months) : h('p', { class: 'muted' }, all.length
         ? 'No included sales in this time range.'
         : 'No sold listings saved yet. Click “Find sold listings on eBay”.')),
